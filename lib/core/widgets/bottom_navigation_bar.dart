@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import '/core/providers/navigation_provider.dart';
 
 class BottomNavBar extends ConsumerWidget {
@@ -20,8 +19,8 @@ class BottomNavBar extends ConsumerWidget {
       },
 
       type: BottomNavigationBarType.fixed,
-      selectedItemColor: const Color(0xFF00BFA5),
-      unselectedItemColor: Colors.grey,
+      selectedItemColor: const Color(0xFFFBC02D),
+      unselectedItemColor: Colors.indigo[900],
 
       items: const [
         BottomNavigationBarItem(
