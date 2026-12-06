@@ -1,4 +1,8 @@
+<<<<<<< HEAD
 name: housekeeping_management_system
+=======
+name: hkms
+>>>>>>> 104511
 description: "A new Flutter project."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
@@ -30,10 +34,20 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+<<<<<<< HEAD
   supabase_flutter: ^2.0.0
   # The following adds the Cupertino Icons font to your application.
   # Use with the CupertinoIcons class for iOS style icons.
   cupertino_icons: ^1.0.8
+=======
+
+  # The following adds the Cupertino Icons font to your application.
+  # Use with the CupertinoIcons class for iOS style icons.
+  cupertino_icons: ^1.0.8
+  flutter_riverpod: ^3.5.0
+  material_ui: ^1.12.0
+  supabase_flutter: ^2.18.3
+>>>>>>> 104511
 
 dev_dependencies:
   flutter_test:
@@ -51,9 +65,13 @@ dev_dependencies:
 
 # The following section is specific to Flutter packages.
 flutter:
+<<<<<<< HEAD
   assets: 
     - assets/images/
     - assets/icons/
+=======
+
+>>>>>>> 104511
   # The following line ensures that the Material Icons font is
   # included with your application, so that you can use the icons in
   # the material Icons class.
