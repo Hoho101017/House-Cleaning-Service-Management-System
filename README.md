@@ -1,4 +1,12 @@
+<<<<<<< HEAD
 # housekeeping_management_system
+=======
+<<<<<<< HEAD
+# hkms
+=======
+# housekeeping_management_system
+>>>>>>> origin/104511
+>>>>>>> 104511
 
 A new Flutter project.
 
