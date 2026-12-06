@@ -1,6 +1,14 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application
+<<<<<<< HEAD
         android:label="housekeeping_management_system"
+=======
+<<<<<<< HEAD
+        android:label="hkms"
+=======
+        android:label="housekeeping_management_system"
+>>>>>>> origin/104511
+>>>>>>> 104511
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity
