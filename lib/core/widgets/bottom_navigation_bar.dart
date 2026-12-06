@@ -1,0 +1,50 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '/core/providers/navigation_provider.dart';
+
+class BottomNavBar extends ConsumerWidget {
+  const BottomNavBar({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final currentIndex = ref.watch(navigationProvider);
+
+    return BottomNavigationBar(
+      currentIndex: currentIndex,
+
+      onTap: (index) {
+        ref
+            .read(navigationProvider.notifier)
+            .changeTab(index);
+      },
+
+      type: BottomNavigationBarType.fixed,
+      selectedItemColor: const Color(0xFF00BFA5),
+      unselectedItemColor: Colors.grey,
+
+      items: const [
+        BottomNavigationBarItem(
+          icon: Icon(Icons.home_outlined),
+          activeIcon: Icon(Icons.home),
+          label: 'Home',
+        ),
+        BottomNavigationBarItem(
+          icon: Icon(Icons.calendar_month_outlined),
+          activeIcon: Icon(Icons.calendar_month),
+          label: 'Bookings',
+        ),
+        BottomNavigationBarItem(
+          icon: Icon(Icons.groups_outlined),
+          activeIcon: Icon(Icons.groups),
+          label: 'Workload',
+        ),
+        BottomNavigationBarItem(
+          icon: Icon(Icons.receipt_long_outlined),
+          activeIcon: Icon(Icons.receipt_long),
+          label: 'Expenses',
+        ),
+      ],
+    );
+  }
+}
