@@ -2,6 +2,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'home_page.dart';
+import 'login_page.dart';
+import 'signup_page.dart';
 import 'features/home/presentation/home_page.dart';
 import 'features/home/presentation/main_page.dart';
 import 'features/authentication/presentation/screens/login_page.dart';
@@ -46,8 +49,8 @@ class MyApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       initialRoute: '/',
       routes: {
-        '/': (_) => MainPage(),
-        //'/signup': (_) => SignUpPage(),
+        '/': (_) => HomePage(),
+        '/signup': (_) => SignUpPage(),
         '/login': (_) => LoginPage(),
       },
     );
