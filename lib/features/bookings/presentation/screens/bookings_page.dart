@@ -15,10 +15,7 @@ class BookingsPage extends StatelessWidget {
       body: const Center(
         child: Text(
           'Bookings Coming Soon!',
-          style: TextStyle(
-            fontSize: 20,
-            fontWeight: FontWeight.bold,
-          ),
+          style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
         ),
       ),
     );
