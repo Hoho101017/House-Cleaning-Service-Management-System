@@ -3,8 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'home_page.dart';
 import 'login_page.dart';
-
-//import 'signup_page.dart';
+import 'signup_page.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -33,7 +32,7 @@ class MyApp extends StatelessWidget {
       initialRoute: '/',
       routes: {
         '/': (_) => HomePage(),
-        //'/signup': (_) => SignUpPage(),
+        '/signup': (_) => SignUpPage(),
         '/login': (_) => LoginPage(),
       },
     );
