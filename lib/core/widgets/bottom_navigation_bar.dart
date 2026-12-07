@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '/core/providers/navigation_provider.dart';
 
 class BottomNavBar extends ConsumerWidget {
@@ -13,9 +14,7 @@ class BottomNavBar extends ConsumerWidget {
       currentIndex: currentIndex,
 
       onTap: (index) {
-        ref
-            .read(navigationProvider.notifier)
-            .changeTab(index);
+        ref.read(navigationProvider.notifier).changeTab(index);
       },
 
       type: BottomNavigationBarType.fixed,
