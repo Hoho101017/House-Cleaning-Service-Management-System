@@ -16,11 +16,7 @@ import 'package:housekeeping_management_system/main.dart';
 // gestures. You can also use WidgetTester to find child core in the widget
 // tree, read text, and verify that the values of widget properties are correct.
 
-import 'package:material_ui/material_ui.dart'hide Icons;
-import 'package:flutter_test/flutter_test.dart';
-
-import 'package:housekeeping_management_system/main.dart';
-
+import 'package:material_ui/material_ui.dart' hide Icons;
 
 void main() {
   testWidgets('Counter increments smoke test', (WidgetTester tester) async {
