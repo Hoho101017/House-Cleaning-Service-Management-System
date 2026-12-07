@@ -1,6 +1,11 @@
 {
+<<<<<<< HEAD
     "name": "housekeeping_management_system",
     "short_name": "housekeeping_management_system",
+=======
+    "name": "hkms",
+    "short_name": "hkms",
+>>>>>>> 104511
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",

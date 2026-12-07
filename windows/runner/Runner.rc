@@ -90,12 +90,21 @@ BEGIN
         BLOCK "040904e4"
         BEGIN
             VALUE "CompanyName", "com.example" "\0"
+<<<<<<< HEAD
             VALUE "FileDescription", "housekeeping_management_system" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
             VALUE "InternalName", "housekeeping_management_system" "\0"
             VALUE "LegalCopyright", "Copyright (C) 2026 com.example. All rights reserved." "\0"
             VALUE "OriginalFilename", "housekeeping_management_system.exe" "\0"
             VALUE "ProductName", "housekeeping_management_system" "\0"
+=======
+            VALUE "FileDescription", "hkms" "\0"
+            VALUE "FileVersion", VERSION_AS_STRING "\0"
+            VALUE "InternalName", "hkms" "\0"
+            VALUE "LegalCopyright", "Copyright (C) 2026 com.example. All rights reserved." "\0"
+            VALUE "OriginalFilename", "hkms.exe" "\0"
+            VALUE "ProductName", "hkms" "\0"
+>>>>>>> 104511
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END
