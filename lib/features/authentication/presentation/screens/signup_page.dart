@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import 'auth_ui.dart';
+import 'authentication_ui.dart';
 import 'login_page.dart';
 
 const _minPasswordLength = 6;
@@ -29,7 +29,7 @@ class _SignUpPageState extends State<SignUpPage> {
     super.dispose();
   }
 
-  // ---------------------------------------------------------------- actions
+  //----------User Sign Up with Supabase Authentication--------------
 
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
@@ -77,7 +77,7 @@ class _SignUpPageState extends State<SignUpPage> {
     );
   }
 
-  // ------------------------------------------------------------- validators
+  //---------------------------- Validation Functions ----------------------------
 
   String? _validateName(String? value) {
     if (value == null || value.trim().isEmpty) {
@@ -94,7 +94,7 @@ class _SignUpPageState extends State<SignUpPage> {
     return null;
   }
 
-  // ------------------------------------------------------------------ build
+  //---------------------------- Build Method ----------------------------
 
   @override
   Widget build(BuildContext context) {

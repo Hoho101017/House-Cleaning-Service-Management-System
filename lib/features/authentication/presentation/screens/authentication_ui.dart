@@ -14,7 +14,7 @@ String? validateEmail(String? value) {
   final email = value?.trim();
   if (value == null || value.isEmpty) {
     return 'Please enter your email';
-  } else if (!_emailPattern.hasMatch(email)) {
+  } else if (!_emailPattern.hasMatch(email!)) {
     return 'Please enter a valid email';
   }
   return null;
@@ -97,7 +97,7 @@ class AuthHeader extends StatelessWidget {
         Container(
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
-            color: colors.white,
+            color: Colors.white,
             shape: BoxShape.circle,
             border: Border.all(color: authGold, width: 2),
           ),
@@ -171,16 +171,17 @@ class AuthTextField extends StatelessWidget {
     required this.controller,
     required this.label,
     required this.icon,
+    required this.validator,
     this.keyboardType,
     this.obscureText = false,
     this.suffixIcon,
-  });
+  }); 
 
   final TextEditingController controller;
   final String label;
   final IconData icon;
+  final FormFieldValidator<String>? validator;
   final TextInputType? keyboardType;
-  final String? Function(String?)? validator;
   final bool obscureText;
   final Widget? suffixIcon;
 
@@ -196,7 +197,6 @@ class AuthTextField extends StatelessWidget {
     return TextFormField(
       controller: controller,
       keyboardType: keyboardType,
-      validator: validator,
       obscureText: obscureText,
       style: const TextStyle(color: authNavyBlue),
       validator: validator,
