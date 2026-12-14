@@ -5,7 +5,7 @@
         android:maxSdkVersion="29" />
 
     <application
-        android:label="hkms"
+        android:label="housekeeping_management_system"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

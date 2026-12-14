@@ -1,4 +1,4 @@
-import 'package:hkms/features/bookings/data/booking_repository.dart';
+import 'package:housekeeping_management_system/features/bookings/data/booking_repository.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
