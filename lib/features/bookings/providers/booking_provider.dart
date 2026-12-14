@@ -1,0 +1,20 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../data/booking.dart';
+import '../data/booking_repository.dart';
+
+final bookingRepositoryProvider = Provider<BookingRepository>((ref) {
+  return BookingRepository();
+});
+
+final bookingProvider = FutureProvider<List<Booking>>((ref) async {
+  final repository = ref.watch(bookingRepositoryProvider);
+  return repository.getBookings();
+});
+
+final customerProvider =  FutureProvider<List<Map<String, dynamic>>>((ref) async {
+  return ref.watch(bookingRepositoryProvider).getCustomers();
+});
+
+final workerProvider = FutureProvider<List<Map<String, dynamic>>>((ref) async {
+  return ref.watch(bookingRepositoryProvider).getWorkers();
+});

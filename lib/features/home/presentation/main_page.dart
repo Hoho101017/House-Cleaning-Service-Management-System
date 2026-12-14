@@ -5,7 +5,7 @@ import '../../../../core/providers/navigation_provider.dart';
 import '../../../core/widgets/bottom_navigation_bar.dart';
 
 import 'home_page.dart';
-import '../../bookings/presentation/screens/bookings_page.dart';
+import '../../bookings/presentation/screens/booking_schedule_screen.dart';
 import '../../workload/presentation/screens/workload_page.dart';
 import '../../finance/presentation/screens/expenses_page.dart';
 
@@ -14,7 +14,7 @@ class MainPage extends ConsumerWidget {
 
   static const List<Widget> _pages = [
     HomePage(),
-    BookingsPage(),
+    BookingTimetableScreen(),
     WorkloadPage(),
     ExpensesPage(),
   ];
