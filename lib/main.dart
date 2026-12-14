@@ -43,7 +43,7 @@ class MyApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       initialRoute: '/',
       routes: {
-        '/': (_) => HomePage(),
+        '/': (_) => MainPage(),
         '/signup': (_) => SignUpPage(),
         '/login': (_) => LoginPage(),
       },
