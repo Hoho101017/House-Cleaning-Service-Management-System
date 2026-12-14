@@ -5,10 +5,14 @@
 
 version:
 <<<<<<< HEAD
+  revision: "abaf9c523780a608bd46686fd5e53740a07077f8"
+=======
+<<<<<<< HEAD
   revision: "5fc346839b5d0eef006ed8404392afb4dfae428d"
 =======
   revision: "abaf9c523780a608bd46686fd5e53740a07077f8"
 >>>>>>> origin/104511
+>>>>>>> 104511
   channel: "stable"
 
 project_type: app
@@ -17,6 +21,8 @@ project_type: app
 migration:
   platforms:
     - platform: root
+<<<<<<< HEAD
+=======
 <<<<<<< HEAD
       create_revision: 5fc346839b5d0eef006ed8404392afb4dfae428d
       base_revision: 5fc346839b5d0eef006ed8404392afb4dfae428d
@@ -39,6 +45,7 @@ migration:
       create_revision: 5fc346839b5d0eef006ed8404392afb4dfae428d
       base_revision: 5fc346839b5d0eef006ed8404392afb4dfae428d
 =======
+>>>>>>> 104511
       create_revision: abaf9c523780a608bd46686fd5e53740a07077f8
       base_revision: abaf9c523780a608bd46686fd5e53740a07077f8
     - platform: android
@@ -59,7 +66,10 @@ migration:
     - platform: windows
       create_revision: abaf9c523780a608bd46686fd5e53740a07077f8
       base_revision: abaf9c523780a608bd46686fd5e53740a07077f8
+<<<<<<< HEAD
+=======
 >>>>>>> origin/104511
+>>>>>>> 104511
 
   # User provided section
 
