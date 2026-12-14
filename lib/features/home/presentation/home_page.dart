@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../../bookings/presentation/screens/booking_schedule_screen.dart';
 
 class HomePage extends StatelessWidget {
   const HomePage({super.key});
@@ -21,42 +22,34 @@ class HomePage extends StatelessWidget {
   static const List<Map<String, dynamic>> modules = [
     {
       'title': 'Customer Profile',
-      'subtitle': 'Manage customers',
       'icon': Icons.people_alt_rounded,
     },
     {
       'title': 'Worker Profile',
-      'subtitle': 'Manage workers',
       'icon': Icons.badge_rounded,
     },
     {
       'title': 'Booking & Scheduling',
-      'subtitle': 'Manage bookings',
       'icon': Icons.calendar_month_rounded,
     },
     {
       'title': 'Worker Workload',
-      'subtitle': 'Track assignments',
       'icon': Icons.work_history_rounded,
     },
     {
       'title': 'Payment Tracking',
-      'subtitle': 'Monitor payments',
       'icon': Icons.account_balance_wallet_rounded,
     },
     {
       'title': 'Worker Salary',
-      'subtitle': 'Manage salaries',
       'icon': Icons.payments_rounded,
     },
     {
       'title': 'Business Expenses',
-      'subtitle': 'Track expenses',
       'icon': Icons.receipt_long_rounded,
     },
     {
       'title': 'Monthly Cash Flow',
-      'subtitle': 'View finances',
       'icon': Icons.bar_chart_rounded,
     },
   ];
@@ -92,10 +85,19 @@ class HomePage extends StatelessWidget {
       child: InkWell(
         borderRadius: BorderRadius.circular(18),
         onTap: () {
-          _showMessage(
-            context,
-            '${module['title']} selected',
-          );
+          if (module['title'] == 'Booking & Scheduling') {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => const BookingTimetableScreen(),
+              ),
+            );
+          } else {
+            _showMessage(
+              context,
+              '${module['title']} selected',
+            );
+          }
         },
         child: Padding(
           padding: const EdgeInsets.all(16),
@@ -129,31 +131,6 @@ class HomePage extends StatelessWidget {
                 ),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-              ),
-
-              const SizedBox(height: 5),
-
-              // Module subtitle
-              Text(
-                module['subtitle'] as String,
-                style: const TextStyle(
-                  fontSize: 11,
-                  color: greyText,
-                ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-
-              const SizedBox(height: 12),
-
-              // Arrow indicator
-              const Align(
-                alignment: Alignment.centerRight,
-                child: Icon(
-                  Icons.arrow_forward_rounded,
-                  color: secondaryYellow,
-                  size: 20,
-                ),
               ),
             ],
           ),

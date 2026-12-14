@@ -1,10 +1,11 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission
+        android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+        android:maxSdkVersion="29" />
+
     <application
-<<<<<<< HEAD
         android:label="hkms"
-=======
-        android:label="housekeeping_management_system"
->>>>>>> origin/104511
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity
