@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:housekeeping_management_system/core/named_routes/app_routes.dart';
 
 import 'authentication_ui.dart';
-import 'login_page.dart';
 
 const _minPasswordLength = 6;
 
@@ -61,10 +61,7 @@ class _SignUpPageState extends State<SignUpPage> {
   }
 
   void _goToLogin() {
-    Navigator.pushReplacement(
-      context,
-      MaterialPageRoute(builder: (_) => const LoginPage()),
-    );
+    Navigator.pushReplacementNamed(context, AppRoutes.login);
   }
 
   void _showMessage(String message, {bool isError = false}) {

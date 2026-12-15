@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import '../../bookings/presentation/screens/booking_schedule_screen.dart';
+import 'package:housekeeping_management_system/core/named_routes/app_routes.dart';
 
 class HomePage extends StatelessWidget {
   const HomePage({super.key});
@@ -86,12 +86,7 @@ class HomePage extends StatelessWidget {
         borderRadius: BorderRadius.circular(18),
         onTap: () {
           if (module['title'] == 'Booking & Scheduling') {
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (context) => const BookingTimetableScreen(),
-              ),
-            );
+            Navigator.pushNamed(context, AppRoutes.bookingSchedule);
           } else {
             _showMessage(
               context,
