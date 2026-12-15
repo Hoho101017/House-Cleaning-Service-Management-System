@@ -665,15 +665,28 @@ class _CreateBookingScreenState extends ConsumerState<CreateBookingScreen> {
 
 
   Future<void> _selectServiceDate() async {
+
+    final today = DateTime.now();
+    final maximumDate = DateTime(
+      today.year,
+      today.month + 2, //can only book services within these 3 months
+      today.day,
+    );
+
+
     final date = await showDatePicker(
       context: context,
       initialDate: selectedDate,
-      firstDate: DateTime.now(),
-      lastDate: DateTime(2100),
+      firstDate: DateTime(today.year, today.month, today.day),
+      lastDate: maximumDate,
     );
 
     if (date != null) {
       setState(() => selectedDate = date);
+
+      /*refresh the available worker list
+      whenever the admin changes the booking date.*/
+      loadAvailableWorkers();
     }
   }
 
@@ -1235,11 +1248,19 @@ class _EditBookingScreenState
   }
 
   Future<void> _selectDate() async {
+
+    final today = DateTime.now();
+    final maximumDate = DateTime(
+      today.year,
+      today.month + 2, //can only book services within these 3 months
+      today.day,
+    );
+
     final date = await showDatePicker(
       context: context,
       initialDate: selectedDate,
-      firstDate: DateTime.now(),
-      lastDate: DateTime(2100),
+      firstDate: DateTime(today.year, today.month, today.day),
+      lastDate: maximumDate,
     );
 
     if (date != null) {
