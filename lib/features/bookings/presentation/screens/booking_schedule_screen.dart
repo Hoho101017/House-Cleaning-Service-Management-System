@@ -47,9 +47,15 @@ class _BookingTimetableScreenState
         ),
         actions: [
           IconButton(
+            icon: const Icon(Icons.person_add_alt_rounded),
+            onPressed: () => ref.invalidate(bookingProvider),
+          ),
+
+          IconButton(
             icon: const Icon(Icons.refresh),
             onPressed: () => ref.invalidate(bookingProvider),
           ),
+
         ],
       ),
 
