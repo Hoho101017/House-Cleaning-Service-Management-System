@@ -6,8 +6,8 @@ import 'package:gal/gal.dart';
 import '../../data/booking.dart';
 import '../../providers/booking_provider.dart';
 import '../widgets/booking_card.dart';
-import 'create_booking_screen.dart';
 import 'booking_details_screen.dart';
+import 'create_booking_screen.dart';
 
 class BookingTimetableScreen extends ConsumerStatefulWidget {
   const BookingTimetableScreen({super.key});
@@ -862,9 +862,9 @@ class _BookingTimetableScreenState
     DateTime? date,
     String? session,
   }) async {
-    final result = await Navigator.push(
+    final result = await Navigator.push<bool>(
       context,
-      MaterialPageRoute(
+      MaterialPageRoute<bool>(
         builder: (_) => CreateBookingScreen(
           preselectedDate: date,
           preselectedSession: session,
@@ -878,9 +878,9 @@ class _BookingTimetableScreenState
   }
 
   Future<void> _openDetails(Booking booking) async {
-    final result = await Navigator.push(
+    final result = await Navigator.push<bool>(
       context,
-      MaterialPageRoute(
+      MaterialPageRoute<bool>(
         builder: (_) => BookingDetailsScreen(booking: booking),
       ),
     );

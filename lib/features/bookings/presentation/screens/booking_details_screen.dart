@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/booking.dart';
 import '../../providers/booking_provider.dart';
-import '../../data/booking_repository.dart';
 import 'create_booking_screen.dart';
 
 class BookingDetailsScreen extends ConsumerStatefulWidget {
@@ -356,12 +355,10 @@ class _BookingDetailsScreenState
 
   // Navigate to Edit Booking Screen
   Future<void> _editBooking() async {
-    final result = await Navigator.push(
+    final result = await Navigator.push<bool>(
       context,
-      MaterialPageRoute(
-        builder: (_) => EditBookingScreen(
-          booking: widget.booking,
-        ),
+      MaterialPageRoute<bool>(
+        builder: (_) => EditBookingScreen(booking: widget.booking),
       ),
     );
 
