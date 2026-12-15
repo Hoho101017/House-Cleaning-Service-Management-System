@@ -1,4 +1,3 @@
-
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -371,7 +370,6 @@ class _BookingDetailsScreenState
     }
   }
 
-  // Assign or change worker
   // Assign or change worker
   Future<void> _changeWorker() async {
     try {
