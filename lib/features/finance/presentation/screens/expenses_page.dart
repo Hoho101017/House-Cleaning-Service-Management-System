@@ -1,23 +1,206 @@
+import 'dart:io';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-//Just for navigation testing, change it with your own code
-class ExpensesPage extends StatelessWidget {
+import '../../../../core/providers/navigation_provider.dart';
+import '../../domain/expense_type.dart';
+import '../providers/expense_providers.dart';
+import '../widgets/receipt_camera_view.dart';
+import 'add_expense_page.dart';
+import 'expense_records_page.dart';
+
+/// UI-11 / UI-12: Business Expenses.
+///   [Auto Scan]    -> live camera (gallery / shutter / flash)
+///   [Manual Entry] -> the expense form
+/// The list icon (top right) opens the saved expense records.
+class ExpensesPage extends ConsumerStatefulWidget {
   const ExpensesPage({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Expenses'),
-        backgroundColor: const Color(0xFF00BFA5),
-        foregroundColor: Colors.white,
-      ),
-      body: const Center(
-        child: Text(
-          'Expenses Coming Soon!',
-          style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+  ConsumerState<ExpensesPage> createState() => _ExpensesPageState();
+}
+
+class _ExpensesPageState extends ConsumerState<ExpensesPage> {
+  static const Color _indigo = Color(0xFF1A237E);
+  static const int _expensesTabIndex = 3;
+
+  EntryMethod _mode = EntryMethod.aiScan;
+  bool _cameraPaused = false; // true while the review form is on top
+  int _manualFormKey = 0; // bump to reset the manual form after saving
+
+  Future<void> _onCaptured(File file) async {
+    setState(() => _cameraPaused = true);
+    final saved = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => AddExpensePage(
+          method: EntryMethod.aiScan,
+          initialReceipt: file,
         ),
       ),
+    );
+    if (!mounted) return;
+    setState(() => _cameraPaused = false);
+    if (saved == true) _afterSaved();
+  }
+
+  void _afterSaved() {
+    ref.invalidate(expensesProvider);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: const Text('Expense saved'),
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: _indigo,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      ),
+    );
+  }
+
+  void _openRecords() {
+    setState(() => _cameraPaused = true);
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const ExpenseRecordsPage()),
+    ).then((_) {
+      if (mounted) setState(() => _cameraPaused = false);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // The tabs live in an IndexedStack, so only run the camera while the
+    // Expenses tab is actually visible.
+    final onThisTab = ref.watch(navigationProvider) == _expensesTabIndex;
+    final isScan = _mode == EntryMethod.aiScan;
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Business Expenses'),
+        backgroundColor: _indigo,
+        foregroundColor: Colors.white,
+        actions: [
+          IconButton(
+            tooltip: 'Expense records',
+            onPressed: _openRecords,
+            icon: const Icon(Icons.receipt_long_outlined),
+          ),
+        ],
+      ),
+      body: isScan ? _scanBody(onThisTab) : _manualBody(),
+    );
+  }
+
+  Widget _scanBody(bool onThisTab) {
+    final cameraOn = onThisTab && !_cameraPaused;
+    return Padding(
+      padding: const EdgeInsets.all(12),
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: cameraOn
+                ? ReceiptCameraView(onCaptured: _onCaptured)
+                : ClipRRect(
+                    borderRadius: BorderRadius.circular(16),
+                    child: Container(
+                      color: const Color(0xFF2E3B2A),
+                      child: const Center(
+                        child: Icon(Icons.photo_camera_outlined,
+                            color: Colors.white38, size: 48),
+                      ),
+                    ),
+                  ),
+          ),
+          Positioned(
+            top: 12,
+            left: 0,
+            right: 0,
+            child: _ModeChips(
+              mode: _mode,
+              onDark: true,
+              onChanged: (m) => setState(() => _mode = m),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _manualBody() {
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(top: 12),
+          child: _ModeChips(
+            mode: _mode,
+            onDark: false,
+            onChanged: (m) => setState(() => _mode = m),
+          ),
+        ),
+        Expanded(
+          child: AddExpensePage(
+            key: ValueKey(_manualFormKey),
+            method: EntryMethod.manual,
+            embedded: true,
+            onSaved: () {
+              setState(() => _manualFormKey++);
+              _afterSaved();
+            },
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _ModeChips extends StatelessWidget {
+  const _ModeChips({
+    required this.mode,
+    required this.onDark,
+    required this.onChanged,
+  });
+
+  final EntryMethod mode;
+  final bool onDark;
+  final ValueChanged<EntryMethod> onChanged;
+
+  Widget _chip(String label, EntryMethod value) {
+    final selected = mode == value;
+    final bg = selected
+        ? const Color(0xFF1A237E)
+        : (onDark ? Colors.black45 : const Color(0xFFE8EAF6));
+    final fg = selected
+        ? Colors.white
+        : (onDark ? Colors.white : const Color(0xFF1A237E));
+    return GestureDetector(
+      onTap: () => onChanged(value),
+      child: Container(
+        margin: const EdgeInsets.symmetric(horizontal: 4),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        decoration: BoxDecoration(
+          color: bg,
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            color: fg,
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        _chip('Auto Scan', EntryMethod.aiScan),
+        _chip('Manual Entry', EntryMethod.manual),
+      ],
     );
   }
 }

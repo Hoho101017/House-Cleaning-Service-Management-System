@@ -1,0 +1,632 @@
+import 'dart:io';
+
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../../core/config/ai_config.dart';
+import '../../ai/receipt_extraction.dart';
+import '../../domain/expense_type.dart';
+import '../providers/expense_providers.dart';
+
+/// UI-11 (manual) and UI-12 (AI receipt scan) share this one form.
+/// - manual: admin types everything, receipt is optional evidence.
+/// - aiScan: admin captures/uploads a receipt, the form is auto-filled,
+///           admin reviews/edits, then confirms (FR-13, FR-AI-01).
+class AddExpensePage extends ConsumerStatefulWidget {
+  const AddExpensePage({
+    super.key,
+    required this.method,
+    this.initialReceipt,
+    this.embedded = false,
+    this.onSaved,
+  });
+
+  final EntryMethod method;
+
+  /// A receipt already captured by the camera screen -> scanned immediately.
+  final File? initialReceipt;
+
+  /// true = shown inside the Expenses tab (no AppBar, resets after saving).
+  final bool embedded;
+  final VoidCallback? onSaved;
+
+  @override
+  ConsumerState<AddExpensePage> createState() => _AddExpensePageState();
+}
+
+class _AddExpensePageState extends ConsumerState<AddExpensePage> {
+  static const Color _indigo = Color(0xFF1A237E);
+  static const Color _yellow = Color(0xFFFBC02D);
+  static const Color _grey = Color(0xFF757B91);
+
+  final _formKey = GlobalKey<FormState>();
+  final _amountCtrl = TextEditingController();
+  final _receiptNoCtrl = TextEditingController();
+  final _picker = ImagePicker();
+
+  ExpenseType? _type;
+  DateTime? _date;
+  File? _receipt;
+
+  String? _ocrText; // cached so "Retry" does not redo OCR
+  bool _scanning = false;
+  bool _saving = false;
+  bool _typeError = false;
+  bool _dateError = false;
+  String? _scanMessage; // info / error banner text
+  bool _scanFailed = false; // true -> show Retry button
+  bool _filledByAi = false;
+
+  bool get _isAi => widget.method == EntryMethod.aiScan;
+
+  @override
+  void initState() {
+    super.initState();
+    // AI flow: go straight to "take photo / choose from gallery".
+    if (_isAi) {
+      final first = widget.initialReceipt;
+      if (first != null) {
+        _receipt = first;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _runScan();
+        });
+      } else {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _chooseSource();
+        });
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _amountCtrl.dispose();
+    _receiptNoCtrl.dispose();
+    super.dispose();
+  }
+
+  // ------------------------------------------------------------------
+  // Receipt picking (camera / gallery)
+  // ------------------------------------------------------------------
+
+  Future<void> _chooseSource() async {
+    final source = await showModalBottomSheet<ImageSource>(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (_) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const SizedBox(height: 8),
+            ListTile(
+              leading: const Icon(Icons.photo_camera_outlined, color: _indigo),
+              title: const Text('Take a photo'),
+              onTap: () => Navigator.pop(context, ImageSource.camera),
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_library_outlined, color: _indigo),
+              title: const Text('Choose from gallery'),
+              onTap: () => Navigator.pop(context, ImageSource.gallery),
+            ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+    if (source == null) return;
+    await _pick(source);
+  }
+
+  Future<void> _pick(ImageSource source) async {
+    try {
+      final x = await _picker.pickImage(
+        source: source,
+        maxWidth: 1800,
+        imageQuality: 85,
+      );
+      if (x == null) return;
+
+      setState(() {
+        _receipt = File(x.path);
+        _ocrText = null;
+        _scanMessage = null;
+        _scanFailed = false;
+      });
+
+      if (_isAi) await _runScan();
+    } catch (_) {
+      _snack('Could not open the camera/gallery. Check app permissions.',
+          error: true);
+    }
+  }
+
+  void _removeReceipt() => setState(() {
+        _receipt = null;
+        _ocrText = null;
+        _scanMessage = null;
+        _scanFailed = false;
+      });
+
+  // ------------------------------------------------------------------
+  // AI scan: OCR -> AI -> fill the form  (FR-AI-01 steps 3-6)
+  // ------------------------------------------------------------------
+
+  Future<void> _runScan() async {
+    final file = _receipt;
+    if (file == null) return;
+
+    // NFR-AI-04: only send text to an external AI after consent.
+    if (AiConfig.useSupabaseEdgeFunction && _ocrText == null) {
+      final ok = await _askConsent();
+      if (ok != true) return;
+    }
+
+    setState(() {
+      _scanning = true;
+      _scanMessage = null;
+      _scanFailed = false;
+    });
+
+    try {
+      // 3) on-device OCR (skipped on retry – text is cached)
+      _ocrText ??= await ref.read(receiptOcrServiceProvider).readText(file);
+
+      // 4-5) AI / parser
+      final result =
+          await ref.read(receiptAiServiceProvider).extract(_ocrText!);
+
+      if (!mounted) return;
+      _applyExtraction(result);
+    } on UnreadableReceiptException {
+      if (!mounted) return;
+      setState(() {
+        _scanMessage =
+            'This receipt could not be processed. Try a clearer, well-lit photo, or enter the details manually.';
+        _scanFailed = true;
+      });
+    } on ReceiptAiUnavailableException {
+      if (!mounted) return;
+      setState(() {
+        _scanMessage =
+            'The AI service is unavailable right now. You can retry, or enter the expense manually.';
+        _scanFailed = true;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _scanMessage = 'Something went wrong while scanning. Please retry.';
+        _scanFailed = true;
+      });
+    } finally {
+      if (mounted) setState(() => _scanning = false);
+    }
+  }
+
+  void _applyExtraction(ReceiptExtraction r) {
+    setState(() {
+      if (r.type != null) _type = r.type;
+      if (r.date != null) _date = r.date;
+      if (r.amount != null) _amountCtrl.text = r.amount!.toStringAsFixed(2);
+      if (r.receiptNumber != null && _receiptNoCtrl.text.isEmpty) {
+        _receiptNoCtrl.text = r.receiptNumber!;
+      }
+      _filledByAi = true;
+      _typeError = false;
+      _dateError = false;
+
+      final basic = r.source == 'local' ? ' (basic scan – AI not connected yet)' : '';
+      _scanMessage = r.isComplete
+          ? 'Receipt scanned$basic. Please check the details below before saving.'
+          : 'Could not identify the ${r.missingFields.join(', ')}$basic. Please fill in the missing details.';
+      _scanFailed = false;
+    });
+  }
+
+  Future<bool?> _askConsent() => showDialog<bool>(
+        context: context,
+        builder: (_) => AlertDialog(
+          title: const Text('Send receipt text to AI?'),
+          content: const Text(
+            'The text read from this receipt will be sent securely to an AI service to find the amount, date and expense type. The image itself is not sent.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Continue'),
+            ),
+          ],
+        ),
+      );
+
+  // ------------------------------------------------------------------
+  // Save (FR-13 steps 4-5)
+  // ------------------------------------------------------------------
+
+  Future<void> _pickDate() async {
+    final first = DateTime(2020);
+    final last = DateTime.now().add(const Duration(days: 1));
+    var initial = _date ?? DateTime.now();
+    // An OCR'd date can be wrong/out of range; showDatePicker would assert.
+    if (initial.isBefore(first)) initial = first;
+    if (initial.isAfter(last)) initial = last;
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: initial,
+      firstDate: first,
+      lastDate: last,
+    );
+    if (picked != null) {
+      setState(() {
+        _date = picked;
+        _dateError = false;
+      });
+    }
+  }
+
+  double? get _amount =>
+      double.tryParse(_amountCtrl.text.trim().replaceAll(',', ''));
+
+  Future<void> _submit() async {
+    final formOk = _formKey.currentState!.validate();
+    setState(() {
+      _typeError = _type == null;
+      _dateError = _date == null;
+    });
+    if (!formOk || _type == null || _date == null) {
+      _snack('Please complete all required fields.', error: true);
+      return;
+    }
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (_) => AlertDialog(
+        title: const Text('Confirm expense'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Type: ${_type!.label}'),
+            Text('Date: ${DateFormat('d MMM yyyy').format(_date!)}'),
+            Text('Amount: RM ${_amount!.toStringAsFixed(2)}'),
+            if (_receipt != null) const Text('Receipt image: attached'),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Edit'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+
+    setState(() => _saving = true);
+    try {
+      await ref.read(expenseRepositoryProvider).add(
+            type: _type!,
+            amount: _amount!,
+            date: _date!,
+            // If the admin scanned but then typed over everything it is still
+            // an AI-assisted record; keep it simple: follow the chosen flow.
+            method: _isAi && _filledByAi ? EntryMethod.aiScan : EntryMethod.manual,
+            receiptNumber: _receiptNoCtrl.text,
+            receipt: _receipt,
+          );
+      if (!mounted) return;
+      if (widget.embedded) {
+        widget.onSaved?.call();
+      } else {
+        Navigator.pop(context, true);
+      }
+    } catch (_) {
+      _snack(
+        'The expense could not be saved. Check your internet connection and try again.',
+        error: true,
+      );
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  void _snack(String msg, {bool error = false}) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(msg),
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: error ? Colors.red.shade700 : _indigo,
+      ),
+    );
+  }
+
+  // ------------------------------------------------------------------
+  // UI
+  // ------------------------------------------------------------------
+
+  @override
+  Widget build(BuildContext context) {
+    final busy = _scanning || _saving;
+
+    return Scaffold(
+      appBar: widget.embedded
+          ? null
+          : AppBar(
+              title: Text(_isAi ? 'AI Receipt Scan' : 'Manual Expense'),
+              backgroundColor: _indigo,
+              foregroundColor: Colors.white,
+            ),
+      body: AbsorbPointer(
+        absorbing: busy,
+        child: Form(
+          key: _formKey,
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+            children: [
+              _receiptCard(),
+              if (_scanMessage != null) _banner(),
+              const SizedBox(height: 16),
+
+              _label('Expense type *'),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final t in ExpenseType.values)
+                    ChoiceChip(
+                      avatar: Icon(t.icon, size: 18),
+                      label: Text(t.label),
+                      selected: _type == t,
+                      onSelected: (_) => setState(() {
+                        _type = t;
+                        _typeError = false;
+                      }),
+                    ),
+                ],
+              ),
+              if (_typeError) _errorText('Please select an expense type'),
+              const SizedBox(height: 20),
+
+              _label('Date *'),
+              InkWell(
+                onTap: _pickDate,
+                borderRadius: BorderRadius.circular(12),
+                child: InputDecorator(
+                  decoration: _decoration(
+                    icon: Icons.calendar_today_outlined,
+                    hasError: _dateError,
+                  ),
+                  child: Text(
+                    _date == null
+                        ? 'Select date'
+                        : DateFormat('d MMMM yyyy').format(_date!),
+                    style: TextStyle(color: _date == null ? _grey : null),
+                  ),
+                ),
+              ),
+              if (_dateError) _errorText('Please select the date'),
+              const SizedBox(height: 20),
+
+              _label('Amount (RM) *'),
+              TextFormField(
+                controller: _amountCtrl,
+                keyboardType:
+                    const TextInputType.numberWithOptions(decimal: true),
+                inputFormatters: [
+                  FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
+                ],
+                decoration: _decoration(icon: Icons.payments_outlined)
+                    .copyWith(prefixText: 'RM '),
+                validator: (v) {
+                  final n = double.tryParse((v ?? '').trim().replaceAll(',', ''));
+                  if (n == null) return 'Please enter the amount';
+                  if (n <= 0) return 'Amount must be more than 0';
+                  return null;
+                },
+              ),
+              const SizedBox(height: 20),
+
+              _label('Receipt number (optional)'),
+              TextFormField(
+                controller: _receiptNoCtrl,
+                decoration: _decoration(icon: Icons.tag),
+              ),
+              const SizedBox(height: 28),
+
+              SizedBox(
+                height: 52,
+                child: FilledButton(
+                  onPressed: busy ? null : _submit,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: _indigo,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                  child: _saving
+                      ? const SizedBox(
+                          width: 22,
+                          height: 22,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2.5,
+                            color: Colors.white,
+                          ),
+                        )
+                      : const Text(
+                          'SAVE EXPENSE',
+                          style: TextStyle(fontWeight: FontWeight.bold),
+                        ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  // ---- pieces ----
+
+  Widget _receiptCard() {
+    return Card(
+      color: Colors.white,
+      elevation: 1,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              _isAi ? 'Receipt' : 'Receipt (optional evidence)',
+              style: const TextStyle(fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 10),
+            if (_receipt == null)
+              OutlinedButton.icon(
+                onPressed: _chooseSource,
+                icon: Icon(_isAi
+                    ? Icons.document_scanner_outlined
+                    : Icons.attach_file),
+                label: Text(_isAi ? 'Scan a receipt' : 'Attach receipt'),
+              )
+            else
+              Stack(
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(12),
+                    child: Image.file(
+                      _receipt!,
+                      height: 210,
+                      width: double.infinity,
+                      fit: BoxFit.cover,
+                    ),
+                  ),
+                  if (_scanning)
+                    Positioned.fill(
+                      child: Container(
+                        decoration: BoxDecoration(
+                          color: Colors.black54,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: const Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            CircularProgressIndicator(color: Colors.white),
+                            SizedBox(height: 12),
+                            Text(
+                              'Reading receipt…',
+                              style: TextStyle(color: Colors.white),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  Positioned(
+                    top: 6,
+                    right: 6,
+                    child: CircleAvatar(
+                      backgroundColor: Colors.black54,
+                      child: IconButton(
+                        icon: const Icon(Icons.close, color: Colors.white),
+                        onPressed: _scanning ? null : _removeReceipt,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            if (_receipt != null && !_scanning)
+              TextButton.icon(
+                onPressed: _chooseSource,
+                icon: const Icon(Icons.swap_horiz),
+                label: const Text('Use a different receipt'),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _banner() {
+    final bad = _scanFailed;
+    return Container(
+      margin: const EdgeInsets.only(top: 12),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: bad ? const Color(0xFFFDECEA) : const Color(0xFFFFF8E1),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(
+                bad ? Icons.error_outline : Icons.auto_awesome,
+                size: 20,
+                color: bad ? Colors.red.shade700 : _indigo,
+              ),
+              const SizedBox(width: 8),
+              Expanded(child: Text(_scanMessage!)),
+            ],
+          ),
+          if (bad && _receipt != null)
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton.icon(
+                onPressed: _runScan,
+                icon: const Icon(Icons.refresh),
+                label: const Text('Retry'),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _label(String text) => Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: Text(
+          text,
+          style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+        ),
+      );
+
+  Widget _errorText(String text) => Padding(
+        padding: const EdgeInsets.only(top: 6, left: 4),
+        child: Text(
+          text,
+          style: TextStyle(color: Colors.red.shade700, fontSize: 12),
+        ),
+      );
+
+  InputDecoration _decoration({required IconData icon, bool hasError = false}) {
+    OutlineInputBorder border(Color c) => OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide(color: c),
+        );
+    return InputDecoration(
+      prefixIcon: Icon(icon, color: _indigo),
+      filled: true,
+      fillColor: Colors.white,
+      border: border(const Color(0xFFD0D3E2)),
+      enabledBorder: border(hasError ? Colors.red.shade700 : const Color(0xFFD0D3E2)),
+      focusedBorder: border(_yellow),
+    );
+  }
+}
