@@ -53,36 +53,86 @@ class _PaymentTrackingPageState extends ConsumerState<PaymentTrackingPage> {
   }
 
   Future<void> _confirmChange(PaymentRecord r) async {
-    final markingPaid = !r.isPaid;
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(markingPaid ? 'Mark as paid?' : 'Mark as unpaid?'),
-        content: Text('${r.customerName} • RM ${r.amount.toStringAsFixed(2)}'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
+    if (r.isPaid) {
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Mark as unpaid?'),
+          content: Text(
+            '${r.customerName} • RM ${r.amount.toStringAsFixed(2)}',
           ),
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Confirm'),
-          ),
-        ],
-      ),
-    );
-    if (ok != true) return;
-
-    if (markingPaid) {
-      await _notifier.markPaid(r);
-    } else {
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Confirm'),
+            ),
+          ],
+        ),
+      );
+      if (ok != true) return;
       await _notifier.markUnpaid(r);
+    } else {
+      String? selectedPaymentMethod;
+      final paymentMethod = await showDialog<String>(
+        context: context,
+        builder: (ctx) => StatefulBuilder(
+          builder: (context, setDialogState) => AlertDialog(
+            title: const Text('Record payment'),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('${r.customerName} • RM ${r.amount.toStringAsFixed(2)}'),
+                const SizedBox(height: 16),
+                DropdownButtonFormField<String>(
+                  initialValue: selectedPaymentMethod,
+                  isExpanded: true,
+                  decoration: const InputDecoration(
+                    labelText: 'Payment Method',
+                    border: OutlineInputBorder(),
+                  ),
+                  items: const [
+                    DropdownMenuItem(value: 'Cash', child: Text('Cash')),
+                    DropdownMenuItem(
+                      value: 'Online Banking',
+                      child: Text('Online Banking'),
+                    ),
+                    DropdownMenuItem(
+                      value: 'E-Wallet',
+                      child: Text('E-Wallet'),
+                    ),
+                  ],
+                  onChanged: (value) =>
+                      setDialogState(() => selectedPaymentMethod = value),
+                ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('Cancel'),
+              ),
+              FilledButton(
+                onPressed: selectedPaymentMethod == null
+                    ? null
+                    : () => Navigator.pop(ctx, selectedPaymentMethod),
+                child: const Text('Confirm'),
+              ),
+            ],
+          ),
+        ),
+      );
+      if (paymentMethod == null) return;
+      await _notifier.markPaid(r, paymentMethod: paymentMethod);
     }
+
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(markingPaid ? 'Marked as paid' : 'Marked as unpaid'),
-      ),
+      SnackBar(content: Text(r.isPaid ? 'Marked as unpaid' : 'Marked as paid')),
     );
   }
 
@@ -205,9 +255,7 @@ class _PaymentTrackingPageState extends ConsumerState<PaymentTrackingPage> {
 
   Widget _buildPaymentTile(PaymentRecord r) {
     return ListTile(
-      tileColor: (r.isPaid ? Colors.green : Colors.red).withValues(
-        alpha: 0.08,
-      ),
+      tileColor: (r.isPaid ? Colors.green : Colors.red).withValues(alpha: 0.08),
       title: Text(r.customerName),
       subtitle: Text(
         'Booking ${r.bookingId} • ${_fmt(r.serviceDate)} • '

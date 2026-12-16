@@ -56,8 +56,14 @@ class PaymentNotifier extends Notifier<PaymentState> {
     }
   }
 
-  Future<void> markPaid(PaymentRecord record) async {
-    await _repo.insertPayment(record);
+  Future<void> markPaid(
+    PaymentRecord record, {
+    required String paymentMethod,
+  }) async {
+    await _repo.markPaid(
+      paymentId: record.paymentId,
+      paymentMethod: paymentMethod,
+    );
     ref.read(notificationProvider.notifier).refresh();
     await _load();
   }
