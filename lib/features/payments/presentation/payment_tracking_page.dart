@@ -1,5 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:housekeeping_management_system/features/bookings/data/booking.dart';
+import 'package:housekeeping_management_system/features/bookings/presentation/screens/booking_details_screen.dart';
+import 'package:housekeeping_management_system/features/bookings/providers/booking_provider.dart';
 
 import '../data/payment_repository.dart';
 import '../providers/payment_provider.dart';
@@ -261,11 +264,36 @@ class _PaymentTrackingPageState extends ConsumerState<PaymentTrackingPage> {
         'Booking ${r.bookingId} • ${_fmt(r.serviceDate)} • '
         'RM ${r.amount.toStringAsFixed(2)}',
       ),
-      trailing: Chip(
+      trailing: ActionChip(
         label: Text(r.isPaid ? 'Paid' : 'Unpaid'),
         avatar: Icon(r.isPaid ? Icons.check_circle : Icons.cancel, size: 18),
+        onPressed: () => _confirmChange(r),
       ),
-      onTap: () => _confirmChange(r),
+      onTap: () async {
+        final bookings = await ref.read(bookingProvider.future);
+
+        Booking? booking;
+        for (final item in bookings) {
+          if (item.paymentId == r.paymentId) {
+            booking = item;
+            break;
+          }
+        }
+
+        if (!mounted) return;
+
+        if (booking == null) {
+          ScaffoldMessenger.of(context)
+              .showSnackBar(const SnackBar(content: Text('Booking not found')));
+          return;
+        }
+        await Navigator.push<void>(
+          context,
+          MaterialPageRoute<void>(
+            builder: (_) => BookingDetailsScreen(booking: booking!),
+          ),
+        );
+      },
     );
   }
 }
