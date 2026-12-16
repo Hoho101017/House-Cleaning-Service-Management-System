@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'customer_detail.dart';
+import 'customer_add.dart';
 import '../../data/customer.dart';
 import '../../providers/customer_provider.dart';
 
@@ -71,6 +72,22 @@ class _CustomerProfilePageState extends ConsumerState<CustomerProfilePage> {
           'Customer Profile',
           style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
         ),
+        actions: [
+          IconButton(
+            tooltip: 'Add Customer',
+            icon: const Icon(Icons.person_add_alt_1),
+            onPressed: () async {
+              final result = await Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const AddCustomerPage()),
+              );
+
+              if (result == true) {
+                await _refresh();
+              }
+            },
+          ),
+          const SizedBox(width: 8),
+        ],
       ),
       body: SafeArea(
         child: Column(
