@@ -118,6 +118,7 @@ class AutoSchedulingService {
     }
 
     // Check all conflicts before creating any records
+    // Check whether the customer already has overlapping bookings
     final conflicts = await _findConflicts(
       customerId: customerId,
       bookingDates: bookingDates,
@@ -126,6 +127,16 @@ class AutoSchedulingService {
 
     if (conflicts.isNotEmpty) {
       throw AutoScheduleConflictException(conflicts);
+    }
+
+    // Check whether the daily session capacity has been reached
+    final capacityConflicts = await _findCapacityConflicts(
+      bookingDates: bookingDates,
+      preferredTime: preferredTime,
+    );
+
+    if (capacityConflicts.isNotEmpty) {
+      throw AutoScheduleCapacityException(capacityConflicts);
     }
 
     // Generate one ID for this activation.
@@ -417,6 +428,111 @@ class AutoSchedulingService {
 
     return conflicts;
   }
+
+  // Check daily booking capacity for morning and afternoon sessions
+  // Max 6 for each session
+  Future<List<AutoScheduleCapacityConflict>> _findCapacityConflicts({
+    required List<DateTime> bookingDates,
+    required String preferredTime,
+  }) async {
+    final conflicts = <AutoScheduleCapacityConflict>[];
+
+    if (bookingDates.isEmpty) {
+      return conflicts;
+    }
+
+    // Determine which session the new booking belongs to
+    final requestedRange = _parseServiceTime(preferredTime);
+
+    //Morning session range: 7am-1pm
+    const morningStart = 7 * 60;
+    const morningEnd = 13 * 60;
+
+    //Afternoon session range: 1pm-7pm
+    const afternoonStart = 13 * 60;
+    const afternoonEnd = 19 * 60;
+
+    String requestedSession;
+
+    if (requestedRange.start >= morningStart &&
+        requestedRange.end <= morningEnd) {
+      requestedSession = 'Morning';
+    } else if (requestedRange.start >= afternoonStart &&
+        requestedRange.end <= afternoonEnd) {
+      requestedSession = 'Afternoon';
+    } else {
+      throw Exception(
+        'Invalid service time. Bookings must fit entirely within '
+            'the morning session (07:00-13:00) or afternoon session '
+            '(13:00-19:00).',
+      );
+    }
+
+    // Retrieve all existing bookings within the generated date range
+    // Do not filter by Customer_ID because capacity is shared by all customers
+    final startDate = _formatDate(bookingDates.first);
+    final endDate = _formatDate(bookingDates.last);
+
+    final response = await _supabase
+        .from('Booking')
+        .select('Booking_ID, Service_Date, Service_Time')
+        .gte('Service_Date', startDate)
+        .lte('Service_Date', endDate);
+
+    final existingBookings = response
+        .map((item) => Map<String, dynamic>.from(item))
+        .toList();
+
+    // Check capacity separately for every generated booking date
+    for (final date in bookingDates) {
+      final dateString = _formatDate(date);
+
+      var existingCount = 0;
+
+      for (final booking in existingBookings) {
+        if (booking['Service_Date'].toString() != dateString) {
+          continue;
+        }
+
+        final existingTime =
+            booking['Service_Time']?.toString() ?? '';
+
+        if (!_isValidServiceTime(existingTime)) {
+          continue;
+        }
+
+        final existingRange = _parseServiceTime(existingTime);
+
+        // Count total number of bookings according to their starting time
+        final isMorning =
+            existingRange.start >= morningStart && existingRange.start < morningEnd;
+
+        final isAfternoon =
+            existingRange.start >= afternoonStart && existingRange.start < afternoonEnd;
+
+        if (requestedSession == 'Morning' && isMorning) {
+          existingCount++;
+        } else if (requestedSession == 'Afternoon' && isAfternoon) {
+          existingCount++;
+        }
+      }
+
+      // Max 6 bookings for each session per day
+      if (existingCount >= 6) {
+        conflicts.add(
+          AutoScheduleCapacityConflict(
+            date: date,
+            session: requestedSession,
+            existingBookingCount: existingCount,
+            requestedServiceTime: preferredTime,
+          ),
+        );
+      }
+    }
+
+    return conflicts;
+  }
+
 
   // Deactivate auto scheduling
   Future<int> deactivateSchedule(
@@ -719,6 +835,32 @@ class AutoScheduleConflictException implements Exception {
   @override
   String toString() {
     return 'Auto scheduling has ''${conflicts.length} booking conflict(s).';
+  }
+}
+
+class AutoScheduleCapacityConflict {
+  final DateTime date;
+  final String session;
+  final int existingBookingCount;
+  final String requestedServiceTime;
+
+  AutoScheduleCapacityConflict({
+    required this.date,
+    required this.session,
+    required this.existingBookingCount,
+    required this.requestedServiceTime,
+  });
+}
+
+class AutoScheduleCapacityException implements Exception {
+  final List<AutoScheduleCapacityConflict> conflicts;
+
+  AutoScheduleCapacityException(this.conflicts);
+
+  @override
+  String toString() {
+    return 'Daily booking capacity has been reached for '
+        '${conflicts.length} session(s).';
   }
 }
 
