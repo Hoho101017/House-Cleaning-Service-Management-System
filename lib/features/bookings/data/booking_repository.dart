@@ -1,11 +1,13 @@
-
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'booking.dart';
 
 class BookingRepository {
+
+  //Initialise a Supabase client
+  //App can communicate with the Supabase backend
   final SupabaseClient _supabase = Supabase.instance.client;
 
-  // Retrieve all bookings with customer and worker information
+  // Retrieve all bookings with customer and worker information from Supabase
   Future<List<Booking>> getBookings() async {
     final response = await _supabase
         .from('Booking')
@@ -44,6 +46,19 @@ class BookingRepository {
     )
         .order('Customer_Name');
 
+    //Convert response into a list of maps
+    return List<Map<String, dynamic>>.from(response);
+  }
+
+  // Retrieve regular customers for automatic scheduling
+  Future<List<Map<String, dynamic>>> getRegularCustomers() async {
+    final response = await _supabase
+        .from('Regular_Customer')
+        .select(
+          'Customer_ID, Customer(Customer_Name), Service_Frequency, '
+          'Preferred_Day, Preferred_Time, Special_Request, Default_Price',
+    );
+
     return List<Map<String, dynamic>>.from(response);
   }
 
@@ -57,7 +72,7 @@ class BookingRepository {
     return List<Map<String, dynamic>>.from(response);
   }
 
-  // Create a payment
+  // Create a payment after creating booking
   // Payment_ID is auto-generated
   Future<int> createPayment({
     DateTime? paymentDate,
@@ -106,6 +121,7 @@ class BookingRepository {
     required double servicePrice,
     required String serviceAddress,
     String? additionalNotes,
+    String? autoScheduleId,
   }) async {
     // Validate the service time before saving
     _getTimeInMinutes(serviceTime);
@@ -121,6 +137,7 @@ class BookingRepository {
       'Service_Price': servicePrice,
       'Service_Address': serviceAddress,
       'Additional_Notes': additionalNotes,
+      'Auto_Schedule_ID': autoScheduleId,
     })
         .select('Booking_ID')
         .single();
@@ -181,16 +198,16 @@ class BookingRepository {
         .eq('Booking_ID', bookingId);
   }
 
-  // Check whether a worker is available during the requested time.
-  // Overlapping time ranges are not allowed.
+  // Check whether a worker is available during the requested time
+  // Overlapping time ranges are not allowed
   Future<bool> isWorkerAvailable({
     required int workerId,
     required DateTime serviceDate,
     required String serviceTime,
     int? excludeBookingId,
   }) async {
-    final dateString =
-        serviceDate.toIso8601String().split('T').first;
+    //datetime without including the time
+    final dateString = serviceDate.toIso8601String().split('T').first;
 
     final newTimes = _getTimeInMinutes(serviceTime);
     final newStart = newTimes[0];
@@ -249,8 +266,7 @@ class BookingRepository {
 
       // Two time ranges overlap when:
       // Existing start < new end AND existing end > new start
-      final overlaps =
-          existingStart < newEnd && existingEnd > newStart;
+      final overlaps = existingStart < newEnd && existingEnd > newStart;
 
       if (overlaps) {
         return false;
