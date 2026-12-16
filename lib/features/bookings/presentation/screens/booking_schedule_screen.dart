@@ -10,7 +10,7 @@ import '../../data/booking.dart';
 import '../../providers/booking_provider.dart';
 import '../widgets/booking_card.dart';
 import 'booking_details_screen.dart';
-import 'auto_scheduling_screen.dart';
+import '../../../customer/presentation/screens/customer_detail.dart';
 import 'create_booking_screen.dart';
 
 class BookingTimetableScreen extends ConsumerStatefulWidget {
@@ -970,7 +970,7 @@ class _BookingTimetableScreenState
       Navigator.push(
         context,
         MaterialPageRoute(
-          builder: (context) => AutoSchedulingScreen(
+          builder: (context) => CustomerProfileDetailsPage(
             customerId: int.parse(selectedCustomer['Customer_ID'].toString(),
           ),
         ),
