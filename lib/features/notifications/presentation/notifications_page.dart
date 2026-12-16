@@ -1,10 +1,10 @@
-import 'package:housekeeping_management_system/features/bookings/presentation/screens/booking_details_screen.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:housekeeping_management_system/features/notifications/providers/notifications_provider.dart';
 import 'package:housekeeping_management_system/features/bookings/data/booking.dart';
 import 'package:housekeeping_management_system/features/bookings/providers/booking_provider.dart';
+import 'package:housekeeping_management_system/features/payments/presentation/payment_tracking_page.dart';
 
 class NotificationsPage extends ConsumerStatefulWidget {
   const NotificationsPage({super.key});
@@ -104,7 +104,8 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
             await Navigator.push<void>(
               context,
               MaterialPageRoute<void>(
-                builder: (_) => BookingDetailsScreen(booking: booking!),
+                builder: (_) =>
+                    PaymentTrackingPage(bookingId: booking!.bookingId),
               ),
             );
           },

@@ -13,7 +13,9 @@ String _fmt(DateTime d) =>
 String? _orNull(String s) => s.trim().isEmpty ? null : s.trim();
 
 class PaymentTrackingPage extends ConsumerStatefulWidget {
-  const PaymentTrackingPage({super.key});
+  const PaymentTrackingPage({super.key, this.bookingId});
+
+  final int? bookingId;
 
   @override
   ConsumerState<PaymentTrackingPage> createState() =>
@@ -31,7 +33,12 @@ class _PaymentTrackingPageState extends ConsumerState<PaymentTrackingPage> {
   @override
   void initState() {
     super.initState();
-    Future.microtask(() => _notifier.search());
+    if (widget.bookingId != null) {
+      _bookingCtrl.text = widget.bookingId.toString();
+    }
+    Future.microtask(
+      () => _notifier.search(bookingId: widget.bookingId?.toString()),
+    );
   }
 
   @override
@@ -265,8 +272,16 @@ class _PaymentTrackingPageState extends ConsumerState<PaymentTrackingPage> {
         'RM ${r.amount.toStringAsFixed(2)}',
       ),
       trailing: ActionChip(
-        label: Text(r.isPaid ? 'Paid' : 'Unpaid'),
-        avatar: Icon(r.isPaid ? Icons.check_circle : Icons.cancel, size: 18),
+        label: Text(r.isPaid ? 'Mark as UNPAID' : 'Mark as PAID'),
+        avatar: Icon(r.isPaid ? Icons.cancel : Icons.check_circle, size: 18),
+        backgroundColor: Color(0xFFFBC02D),
+        labelStyle: const TextStyle(
+          color: Colors.black,
+          fontWeight: FontWeight.bold,
+        ),
+        elevation: 4.0,
+        shadowColor: Color(0xFFFBC02D).withValues(alpha: 0.5),
+        side: BorderSide.none, // Removes default grey outline
         onPressed: () => _confirmChange(r),
       ),
       onTap: () async {
