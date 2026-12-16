@@ -6,6 +6,7 @@ import '../../features/authentication/presentation/screens/login_page.dart';
 import '../../features/authentication/presentation/screens/signup_page.dart';
 import '../../features/customer/presentation/screens/customer_profile.dart';
 import '../../features/bookings/presentation/screens/booking_schedule_screen.dart';
+import '../../features/payments/presentation/payment_tracking_page.dart';
 
 class AppRoutes {
   static const home = '/';
@@ -14,6 +15,7 @@ class AppRoutes {
   static const signup = '/signup';
   static const customerProfile = '/customer-profile';
   static const bookingSchedule = '/booking-schedule';
+  static const paymentTracking = '/payment-tracking';
 
   static final Map<String, WidgetBuilder> routes = {
     home: (_) => const MainPage(),
@@ -22,5 +24,6 @@ class AppRoutes {
     signup: (_) => const SignUpPage(),
     customerProfile: (_) => const CustomerProfilePage(),
     bookingSchedule: (_) => const BookingTimetableScreen(),
+    paymentTracking: (_) => const PaymentTrackingPage(),
   };
 }
