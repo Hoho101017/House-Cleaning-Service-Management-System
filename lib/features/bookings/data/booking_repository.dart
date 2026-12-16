@@ -375,4 +375,29 @@ class BookingRepository {
 
     return [start, end];
   }
+
+  // Generate auto schedule ID for service booked through auto scheduling function
+  Future<String> generateAutoScheduleId() async {
+    final response = await _supabase
+        .from('Booking')
+        .select('Auto_Schedule_ID')
+        .not('Auto_Schedule_ID', 'is', null);
+
+    int highestNumber = 0;
+
+    for (final row in response) {
+      final id = row['Auto_Schedule_ID']?.toString();
+
+      // All auto schedule ID starts with 'AS'
+      if (id != null && id.startsWith('AS')) {
+        final number = int.tryParse(id.substring(2));
+
+        if (number != null && number > highestNumber) {
+          highestNumber = number;
+        }
+      }
+    }
+
+    return 'AS${highestNumber + 1}';
+  }
 }
