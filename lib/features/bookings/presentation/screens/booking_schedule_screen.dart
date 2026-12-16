@@ -1,12 +1,16 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+/*allow app to capture a screenshot of a Flutter widget
+and convert it into image data*/
 import 'package:screenshot/screenshot.dart';
+//allow app to save images/videos to the device's photo gallery
 import 'package:gal/gal.dart';
 
 import '../../data/booking.dart';
 import '../../providers/booking_provider.dart';
 import '../widgets/booking_card.dart';
 import 'booking_details_screen.dart';
+import 'auto_scheduling_screen.dart';
 import 'create_booking_screen.dart';
 
 class BookingTimetableScreen extends ConsumerStatefulWidget {
@@ -46,13 +50,18 @@ class _BookingTimetableScreenState
           style: TextStyle(fontWeight: FontWeight.bold),
         ),
         actions: [
+
+          //button for auto scheduling regular booking feature
           IconButton(
             icon: const Icon(Icons.person_add_alt_rounded),
-            onPressed: () => ref.invalidate(bookingProvider),
+            tooltip: 'Scheduling Regular Booking',
+            onPressed: _selectCustomerForAutoScheduling,
           ),
 
+          //button to refresh the page
           IconButton(
             icon: const Icon(Icons.refresh),
+            tooltip: 'Refresh',
             onPressed: () => ref.invalidate(bookingProvider),
           ),
 
@@ -85,6 +94,7 @@ class _BookingTimetableScreenState
             );
           }
 
+          //add booking button is for daily view screen
           return FloatingActionButton.extended(
             backgroundColor: secondaryYellow,
             foregroundColor: primaryIndigo,
@@ -111,6 +121,7 @@ class _BookingTimetableScreenState
                 const SizedBox(height: 12),
                 Text('Unable to load bookings: $error'),
                 TextButton(
+                  //refresh the page
                   onPressed: () => ref.invalidate(bookingProvider),
                   child: const Text('Try again'),
                 ),
@@ -253,6 +264,7 @@ class _BookingTimetableScreenState
 
 
   Widget _buildDailyView(List<Booking> bookings) {
+    //display saved bookings in the correct day
     final dailyBookings = bookings.where((booking) =>
         _sameDay(booking.serviceDate, selectedDate)).toList();
 
@@ -338,7 +350,7 @@ class _BookingTimetableScreenState
   Widget _buildWeeklyView(List<Booking> bookings) {
     final start = _startOfWeek(selectedDate);
 
-    // Monday to Saturday only.
+    // Table from Monday to Saturday only
     return RefreshIndicator(
       onRefresh: () async => ref.invalidate(bookingProvider),
       child: ListView(
@@ -440,6 +452,7 @@ class _BookingTimetableScreenState
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Text(
+                      //both day and month always contain two digits
                       '${date.day.toString().padLeft(2, '0')}/'
                           '${date.month.toString().padLeft(2, '0')}',
                       style: const TextStyle(
@@ -474,7 +487,7 @@ class _BookingTimetableScreenState
             ),
           ),
 
-          // Morning session: six booking slots.
+          // Morning session: six booking slots one session
           _buildSessionLabel(
             title: 'MORNING'
           ),
@@ -490,7 +503,7 @@ class _BookingTimetableScreenState
             );
           }),
 
-          // A clear visual break between the two sessions.
+          // A clear visual break between the two sessions (separator)
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
             child: Row(
@@ -509,7 +522,7 @@ class _BookingTimetableScreenState
             ),
           ),
 
-          // Afternoon session: six booking slots.
+          // Afternoon session: six booking slots
           _buildSessionLabel(
             title: 'AFTERNOON'
           ),
@@ -585,7 +598,7 @@ class _BookingTimetableScreenState
           borderRadius: BorderRadius.circular(8),
           onTap: () {
             if (booking != null) {
-              // Existing booking: open booking details.
+              // Existing booking: open booking details
               _openDetails(booking);
             } else {
               // Empty slot: create booking with selected date and session.
@@ -602,7 +615,7 @@ class _BookingTimetableScreenState
               borderRadius: BorderRadius.circular(8),
               border: Border.all(
                 color: hasBooking
-                    ? primaryIndigo.withOpacity(0.18)
+                    ? primaryIndigo.withValues(alpha: 0.18)
                     : Colors.grey.shade300,
               ),
             ),
@@ -613,6 +626,7 @@ class _BookingTimetableScreenState
                   width: 3,
                   height: double.infinity,
                   decoration: BoxDecoration(
+                    //if unpaid, show the box colour in yellow
                     color: booking.paymentStatus == 'Unpaid'
                         ? secondaryYellow
                         : primaryIndigo,
@@ -648,6 +662,8 @@ class _BookingTimetableScreenState
                     ],
                   ),
                 ),
+
+                //in the screenshot, no icon chevron_right
                 if (!exportMode)
                   const Icon(
                     Icons.chevron_right,
@@ -657,7 +673,7 @@ class _BookingTimetableScreenState
               ],
             )
                 : exportMode
-                ? const SizedBox.shrink()
+                ? const SizedBox.shrink()  //displayed only in export mode
                 : Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
@@ -788,7 +804,7 @@ class _BookingTimetableScreenState
     try {
       final start = _startOfWeek(selectedDate);
 
-      // Generate the complete weekly timetable image.
+      // Generate the complete weekly timetable image
       final imageBytes =
       await _screenshotController.captureFromLongWidget(
         InheritedTheme.captureAll(
@@ -809,7 +825,7 @@ class _BookingTimetableScreenState
         pixelRatio: 2.0,
       );
 
-      // Save image directly to the device gallery.
+      // Save image directly to the device gallery
       final fileName =
           'Weekly_Schedule_${start.year}_${start.month.toString().padLeft(2, '0')}_${start.day.toString().padLeft(2, '0')}';
 
@@ -903,6 +919,7 @@ class _BookingTimetableScreenState
     }
   }
 
+  //For weekly view, it always starts from the date of Monday
   void _previousDate() {
     setState(() {
       selectedDate = selectedDate.add(
@@ -911,6 +928,7 @@ class _BookingTimetableScreenState
     });
   }
 
+  //For weekly view, it always starts from the date of Monday
   void _nextDate() {
     setState(() {
       selectedDate = selectedDate.add(
@@ -919,11 +937,17 @@ class _BookingTimetableScreenState
     });
   }
 
+  /*Calculate the starting date (Monday) of the week,
+  must start from Monday in weekly view
+  */
   DateTime _startOfWeek(DateTime date) {
     final dateOnly = DateTime(date.year, date.month, date.day);
+
+    //Go backwards to reach Monday
     return dateOnly.subtract(Duration(days: dateOnly.weekday - 1));
   }
 
+  //Compare booking date
   bool _sameDay(DateTime a, DateTime b) {
     return a.year == b.year && a.month == b.month && a.day == b.day;
   }
@@ -938,6 +962,6 @@ class _BookingTimetableScreenState
       'Monday', 'Tuesday', 'Wednesday', 'Thursday',
       'Friday', 'Saturday', 'Sunday',
     ];
-    return days[date.weekday - 1];
+    return days[date.weekday - 1]; //minus 1 because list index starts from 0
   }
 }
