@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../data/payment_repository.dart';
+import '../../notifications/providers/notifications_provider.dart';
 
 final paymentRepositoryProvider = Provider<PaymentRepository>(
   (ref) => PaymentRepository(Supabase.instance.client),
@@ -57,6 +58,7 @@ class PaymentNotifier extends Notifier<PaymentState> {
 
   Future<void> markPaid(PaymentRecord record) async {
     await _repo.insertPayment(record);
+    ref.read(notificationProvider.notifier).refresh();
     await _load();
   }
 
