@@ -25,23 +25,23 @@ class _DetailsSheet extends ConsumerWidget {
   final Expense expense;
 
   Widget _row(String label, String value) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 6),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            SizedBox(
-              width: 110,
-              child: Text(label, style: const TextStyle(color: Color(0xFF757B91))),
-            ),
-            Expanded(
-              child: Text(
-                value,
-                style: const TextStyle(fontWeight: FontWeight.w600),
-              ),
-            ),
-          ],
+    padding: const EdgeInsets.symmetric(vertical: 6),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(
+          width: 110,
+          child: Text(label, style: const TextStyle(color: Color(0xFF757B91))),
         ),
-      );
+        Expanded(
+          child: Text(
+            value,
+            style: const TextStyle(fontWeight: FontWeight.w600),
+          ),
+        ),
+      ],
+    ),
+  );
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -68,7 +68,10 @@ class _DetailsSheet extends ConsumerWidget {
               ],
             ),
             const SizedBox(height: 12),
-            _row('Amount', 'RM ${NumberFormat('#,##0.00').format(expense.amount)}'),
+            _row(
+              'Amount',
+              'RM ${NumberFormat('#,##0.00').format(expense.amount)}',
+            ),
             _row('Date', DateFormat('d MMMM yyyy').format(expense.date)),
             _row(
               'Entered by',
@@ -97,7 +100,7 @@ class _DetailsSheet extends ConsumerWidget {
                     child: Image.network(
                       snap.data!,
                       fit: BoxFit.contain,
-                      errorBuilder: (_, __, ___) =>
+                      errorBuilder: (_, _, _) =>
                           const Text('Receipt image could not be loaded.'),
                     ),
                   );

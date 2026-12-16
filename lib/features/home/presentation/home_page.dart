@@ -59,6 +59,10 @@ class HomePage extends StatelessWidget {
               Navigator.pushNamed(context, AppRoutes.customerProfile);
               break;
 
+            case 'Worker Profile':
+              Navigator.pushNamed(context, AppRoutes.workerProfile);
+              break;
+
             case 'Booking & Scheduling':
               Navigator.pushNamed(context, AppRoutes.bookingSchedule);
               break;
