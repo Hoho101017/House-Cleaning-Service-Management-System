@@ -316,6 +316,7 @@ class CustomerProfileDetailsPage extends ConsumerStatefulWidget {
 class _CustomerProfileDetailsPageState
     extends ConsumerState<CustomerProfileDetailsPage> {
   final _formKey = GlobalKey<FormState>();
+  final _id = TextEditingController();
   final _name = TextEditingController();
   final _phone = TextEditingController();
   final _address = TextEditingController();
@@ -671,7 +672,7 @@ class _CustomerProfileDetailsPageState
 
   @override
   void dispose() {
-    for (final c in [_name, _phone, _address, _referral, _request, _price]) {
+    for (final c in [_id, _name, _phone, _address, _referral, _request, _price]) {
       c.dispose();
     }
     super.dispose();
@@ -906,6 +907,11 @@ class _CustomerProfileDetailsPageState
         _SectionCard(
           title: 'Contact',
           children: [
+            _InfoRow(
+              icon: Icons.account_box,
+              label: 'Customer ID',
+              value: d.id.toString(),
+            ),
             _InfoRow(
               icon: Icons.phone_rounded,
               label: 'Phone',
