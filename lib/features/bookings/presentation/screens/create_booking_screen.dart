@@ -1,4 +1,4 @@
-import '../../data/booking_repository.dart';
+// import '../../data/booking_repository.dart';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -620,14 +620,12 @@ class _CreateBookingScreenState extends ConsumerState<CreateBookingScreen> {
   }
 
   Future<void> _selectServiceDate() async {
-
     final today = DateTime.now();
     final maximumDate = DateTime(
       today.year,
       today.month + 2, //can only book services within these 3 months
       today.day,
     );
-
 
     final date = await showDatePicker(
       context: context,
@@ -1098,7 +1096,7 @@ class _EditBookingScreenState extends ConsumerState<EditBookingScreen> {
                         const SizedBox(height: 12),
 
                         DropdownButtonFormField<String>(
-                          value: selectedPaymentMethod,
+                          initialValue: selectedPaymentMethod,
                           isExpanded: true,
                           decoration: const InputDecoration(
                             labelText: 'Payment Method',
@@ -1173,7 +1171,6 @@ class _EditBookingScreenState extends ConsumerState<EditBookingScreen> {
   }
 
   Future<void> _selectDate() async {
-
     final today = DateTime.now();
     final maximumDate = DateTime(
       today.year,
