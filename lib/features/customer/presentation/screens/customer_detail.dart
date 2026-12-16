@@ -322,7 +322,8 @@ class _CustomerProfileDetailsPageState
   CustomerType _type = CustomerType.normal;
   String? _frequency;
   String? _day;
-  TimeOfDay? _time;
+  TimeOfDay? _startTime;
+  TimeOfDay? _endTime;
 
   bool _editing = false;
   bool _saving = false;
@@ -354,16 +355,40 @@ class _CustomerProfileDetailsPageState
         ? d.serviceFrequency
         : null;
     _day = weekdays.contains(d.preferredDay) ? d.preferredDay : null;
-    _time = _parseTime(d.preferredTime);
+
+    final timeParts = (d.preferredTime ?? '').split('-');
+
+    _startTime = timeParts.length == 2
+        ? _parseTime(timeParts[0])
+        : null;
+
+    _endTime = timeParts.length == 2
+        ? _parseTime(timeParts[1])
+        : null;
+
     setState(() => _editing = true);
   }
 
-  Future<void> _pickTime() async {
+  Future<void> _pickStartTime() async {
     final picked = await showTimePicker(
       context: context,
-      initialTime: _time ?? const TimeOfDay(hour: 9, minute: 0),
+      initialTime: _startTime ?? const TimeOfDay(hour: 9, minute: 0),
     );
-    if (picked != null) setState(() => _time = picked);
+
+    if (picked != null) {
+      setState(() => _startTime = picked);
+    }
+  }
+
+  Future<void> _pickEndTime() async {
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: _endTime ?? const TimeOfDay(hour: 12, minute: 0),
+    );
+
+    if (picked != null) {
+      setState(() => _endTime = picked);
+    }
   }
 
   Future<bool> _confirmDroppingServicePlan() async {
@@ -402,6 +427,22 @@ class _CustomerProfileDetailsPageState
 
   Future<void> _save(CustomerDetail original) async {
     final isRegular = _type == CustomerType.regular;
+
+    if (isRegular) {
+      if (_startTime == null || _endTime == null) {
+        _showMessage(context, 'Please select both start and end times.');
+        return;
+      }
+
+      final startMinutes = _startTime!.hour * 60 + _startTime!.minute;
+      final endMinutes = _endTime!.hour * 60 + _endTime!.minute;
+
+      if (endMinutes <= startMinutes) {
+        _showMessage(context, 'End time must be later than start time.');
+        return;
+      }
+    }
+
     final edited = CustomerDetail(
       id: original.id,
       name: _name.text.trim(),
@@ -411,8 +452,13 @@ class _CustomerProfileDetailsPageState
       referralSource: isRegular ? null : _blankToNull(_referral.text),
       serviceFrequency: isRegular ? _frequency : null,
       preferredDay: isRegular ? _day : null,
-      preferredTime: isRegular && _time != null ? _toDbTime(_time!) : null,
-      specialRequest: isRegular ? _blankToNull(_request.text) : null,
+
+      // Save the time in the format HH:MM-HH:MM
+      preferredTime: isRegular &&
+          _startTime != null && _endTime != null
+          ? '${_toDbTime(_startTime!).substring(0, 5)}-${_toDbTime(_endTime!).substring(0, 5)}'
+          : null,
+
       defaultPrice: isRegular ? double.tryParse(_price.text.trim()) : null,
     );
 
@@ -465,7 +511,7 @@ class _CustomerProfileDetailsPageState
           loading: () => const Center(
             child: CircularProgressIndicator(color: _primaryIndigo),
           ),
-          error: (_, __) => LoadErrorView(
+          error: (_,_) => LoadErrorView(
             message: 'Could not load this customer.',
             onRetry: () =>
                 ref.invalidate(customerDetailProvider(widget.customerId)),
@@ -487,7 +533,7 @@ class _CustomerProfileDetailsPageState
 
   // Read only
   Widget _buildView(CustomerDetail d) {
-    final time = _parseTime(d.preferredTime);
+    final time = d.preferredTime;
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
       children: [
@@ -526,7 +572,9 @@ class _CustomerProfileDetailsPageState
               _InfoRow(
                 icon: Icons.schedule_rounded,
                 label: 'Preferred time',
-                value: time?.format(context),
+                value: (time != null && time.trim().isNotEmpty)
+                    ? time
+                    : 'Not set',
               ),
               _InfoRow(
                 icon: Icons.sticky_note_2_rounded,
@@ -662,38 +710,57 @@ class _CustomerProfileDetailsPageState
                   onChanged: (v) => setState(() => _day = v),
                 ),
                 gap,
-                InkWell(
-                  borderRadius: BorderRadius.circular(12),
-                  onTap: _pickTime,
-                  child: InputDecorator(
-                    decoration: _fieldDecoration('Preferred time').copyWith(
-                      suffixIcon: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          if (_time != null)
-                            IconButton(
-                              tooltip: 'Clear time',
-                              icon: const Icon(Icons.close),
-                              onPressed: () => setState(() => _time = null),
-                            ),
-                          const Padding(
-                            padding: EdgeInsets.only(right: 12),
-                            child: Icon(
-                              Icons.schedule_rounded,
-                              color: _primaryIndigo,
-                            ),
+
+                // Allow admin to pick a time for start and end
+                Column(
+                  children: [
+                    // Start time
+                    InkWell(
+                      borderRadius: BorderRadius.circular(12),
+                      onTap: _pickStartTime,
+                      child: InputDecorator(
+                        decoration: _fieldDecoration('Start time').copyWith(
+                          suffixIcon: const Icon(
+                            Icons.schedule_rounded,
+                            color: _primaryIndigo,
                           ),
-                        ],
+                        ),
+                        child: Text(
+                          _startTime == null
+                              ? 'Select start time'
+                              : _startTime!.format(context),
+                          style: TextStyle(
+                            fontSize: 16,
+                            color: _startTime == null ? _greyText : _darkText,
+                          ),
+                        ),
                       ),
                     ),
-                    child: Text(
-                      _time == null ? 'Not set' : _time!.format(context),
-                      style: TextStyle(
-                        fontSize: 16,
-                        color: _time == null ? _greyText : _darkText,
+                    const SizedBox(height: 12),
+
+                    // End time
+                    InkWell(
+                      borderRadius: BorderRadius.circular(12),
+                      onTap: _pickEndTime,
+                      child: InputDecorator(
+                        decoration: _fieldDecoration('End time').copyWith(
+                          suffixIcon: const Icon(
+                            Icons.schedule_rounded,
+                            color: _primaryIndigo,
+                          ),
+                        ),
+                        child: Text(
+                          _endTime == null
+                              ? 'Select end time'
+                              : _endTime!.format(context),
+                          style: TextStyle(
+                            fontSize: 16,
+                            color: _endTime == null ? _greyText : _darkText,
+                          ),
+                        ),
                       ),
                     ),
-                  ),
+                  ],
                 ),
                 gap,
                 TextFormField(
