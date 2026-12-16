@@ -13,6 +13,7 @@ import 'worker_detail.dart';
 // Theme colour used
 const Color _primaryIndigo = Color(0xFF1A237E);
 const Color _lightIndigo = Color(0xFFE8EAF6);
+const Color _lightYellow = Color(0xFFFFF8E1);
 const Color _background = Color(0xFFF5F6FC);
 const Color _darkText = Color(0xFF263238);
 const Color _greyText = Color(0xFF757B91);
@@ -140,12 +141,27 @@ class WorkerCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      formatPhone(worker.phone),
+                      '${worker.type.label} · ${formatPhone(worker.phone)}',
                       style: const TextStyle(fontSize: 13, color: _greyText),
                     ),
                   ],
                 ),
               ),
+              const SizedBox(width: 8),
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: _lightYellow,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(
+                  workerTypeIcon(worker.type),
+                  size: 18,
+                  color: _primaryIndigo,
+                ),
+              ),
+              const SizedBox(width: 4),
               const Icon(Icons.chevron_right_rounded, color: _greyText),
             ],
           ),

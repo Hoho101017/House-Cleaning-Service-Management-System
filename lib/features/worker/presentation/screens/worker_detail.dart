@@ -19,6 +19,11 @@ String? validateWorkerName(String? value) {
   return null;
 }
 
+IconData workerTypeIcon(WorkerType type) => switch (type) {
+  WorkerType.maid => Icons.cleaning_services_rounded,
+  WorkerType.driver => Icons.directions_car_rounded,
+};
+
 // Error message with a Retry button. Shared with the list screen.
 class WorkerLoadErrorView extends StatelessWidget {
   const WorkerLoadErrorView({
@@ -67,6 +72,7 @@ void _showMessage(BuildContext context, String message) {
   );
 }
 
+// Head banner that contain avatar and name
 class _HeaderBanner extends StatelessWidget {
   const _HeaderBanner(this.worker);
 
@@ -116,13 +122,24 @@ class _HeaderBanner extends StatelessWidget {
               color: Colors.white.withValues(alpha: 0.18),
               borderRadius: BorderRadius.circular(10),
             ),
-            child: const Text(
-              'Housekeeping worker',
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: 12,
-                fontWeight: FontWeight.bold,
-              ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  workerTypeIcon(worker.type),
+                  size: 16,
+                  color: Colors.white,
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  worker.type.label,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ],
             ),
           ),
         ],
@@ -257,6 +274,8 @@ class _WorkerProfileDetailsPageState
   final _name = TextEditingController();
   final _phone = TextEditingController();
 
+  WorkerType _type = WorkerType.maid;
+
   bool _editing = false;
   bool _saving = false;
 
@@ -274,6 +293,7 @@ class _WorkerProfileDetailsPageState
   void _startEdit(Worker w) {
     _name.text = w.name;
     _phone.text = formatPhone(w.phone);
+    _type = w.type;
     setState(() => _editing = true);
   }
 
@@ -282,6 +302,7 @@ class _WorkerProfileDetailsPageState
       id: original.id,
       name: _name.text.trim(),
       phone: _phone.text.replaceAll('-', '').trim(),
+      type: _type,
     );
 
     setState(() => _saving = true);
@@ -363,6 +384,11 @@ class _WorkerProfileDetailsPageState
               label: 'Phone',
               value: formatPhone(w.phone),
             ),
+            _InfoRow(
+              icon: workerTypeIcon(w.type),
+              label: 'Worker type',
+              value: w.type.label,
+            ),
           ],
         ),
       ],
@@ -394,6 +420,34 @@ class _WorkerProfileDetailsPageState
                 keyboardType: TextInputType.phone,
                 textInputAction: TextInputAction.done,
                 validator: validatePhone,
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          _SectionCard(
+            title: 'Worker type',
+            children: [
+              SizedBox(
+                width: double.infinity,
+                child: SegmentedButton<WorkerType>(
+                  style: SegmentedButton.styleFrom(
+                    backgroundColor: Colors.white,
+                    foregroundColor: _primaryIndigo,
+                    selectedBackgroundColor: _primaryIndigo,
+                    selectedForegroundColor: Colors.white,
+                  ),
+                  showSelectedIcon: false,
+                  segments: [
+                    for (final t in WorkerType.values)
+                      ButtonSegment(
+                        value: t,
+                        label: Text(t.label),
+                        icon: Icon(workerTypeIcon(t)),
+                      ),
+                  ],
+                  selected: {_type},
+                  onSelectionChanged: (s) => setState(() => _type = s.first),
+                ),
               ),
             ],
           ),

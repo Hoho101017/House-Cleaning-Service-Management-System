@@ -3,17 +3,16 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'worker.dart';
 
 const _hideInactiveWorkers = false;
+const _columns = 'Worker_ID, Worker_Name, Worker_Phone, Worker_Type';
 
 class WorkerRepository {
   WorkerRepository(this._client);
 
   final SupabaseClient _client;
 
-  // All workers are sorted A-Z arrangement
+  // All workers are sorted in A-Z arrangement
   Future<List<Worker>> list() async {
-    var query = _client
-        .from('Worker')
-        .select('Worker_ID, Worker_Name, Worker_Phone');
+    var query = _client.from('Worker').select(_columns);
     if (_hideInactiveWorkers) query = query.eq('Is_Active', true);
 
     final rows = await query;
@@ -27,7 +26,7 @@ class WorkerRepository {
   Future<Worker> get(int id) async {
     final row = await _client
         .from('Worker')
-        .select('Worker_ID, Worker_Name, Worker_Phone')
+        .select(_columns)
         .eq('Worker_ID', id)
         .single();
     return _fromRow(row);
@@ -38,7 +37,11 @@ class WorkerRepository {
     try {
       await _client
           .from('Worker')
-          .update({'Worker_Name': worker.name, 'Worker_Phone': worker.phone})
+          .update({
+            'Worker_Name': worker.name,
+            'Worker_Phone': worker.phone,
+            'Worker_Type': worker.type.label,
+          })
           .eq('Worker_ID', worker.id);
     } on PostgrestException catch (e) {
       // 23505 = unique_violation (unique phone number).
@@ -53,5 +56,6 @@ Worker _fromRow(Map<String, dynamic> row) {
     id: (row['Worker_ID'] as num).toInt(),
     name: row['Worker_Name'] as String,
     phone: row['Worker_Phone'] as String,
+    type: WorkerType.fromLabel(row['Worker_Type'] as String),
   );
 }

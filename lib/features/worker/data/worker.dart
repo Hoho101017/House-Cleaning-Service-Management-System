@@ -1,8 +1,29 @@
+enum WorkerType {
+  maid('Maid'),
+  driver('Driver');
+
+  const WorkerType(this.label);
+  final String label;
+
+  static WorkerType fromLabel(String label) {
+    for (final type in values) {
+      if (type.label == label) return type;
+    }
+    throw StateError('Unknown worker type "$label"');
+  }
+}
+
 class Worker {
-  const Worker({required this.id, required this.name, required this.phone});
+  const Worker({
+    required this.id,
+    required this.name,
+    required this.phone,
+    required this.type,
+  });
   final int id;
   final String name;
   final String phone;
+  final WorkerType type;
 }
 
 // Phone number 0123456789 / 012-3456789 will all return in form 012-3456789
