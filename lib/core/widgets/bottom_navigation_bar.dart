@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '/core/providers/navigation_provider.dart';
 
+import 'package:housekeeping_management_system/features/notifications/providers/notifications_provider.dart';
+
 class BottomNavBar extends ConsumerWidget {
   const BottomNavBar({super.key});
 
@@ -15,6 +17,9 @@ class BottomNavBar extends ConsumerWidget {
 
       onTap: (index) {
         ref.read(navigationProvider.notifier).changeTab(index);
+        if (index == 0) {
+          ref.read(notificationProvider.notifier).refresh();
+        }
       },
 
       type: BottomNavigationBarType.fixed,

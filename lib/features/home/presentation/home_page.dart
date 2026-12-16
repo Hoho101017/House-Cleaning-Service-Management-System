@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:housekeeping_management_system/core/named_routes/app_routes.dart';
+import 'package:housekeeping_management_system/core/widgets/notification_bell.dart';
 
 class HomePage extends StatelessWidget {
   const HomePage({super.key});
@@ -199,11 +200,8 @@ class HomePage extends StatelessWidget {
         ),
         centerTitle: false,
         actions: [
-          IconButton(
-            onPressed: () {
-              _showMessage(context, 'Notifications selected');
-            },
-            icon: const Icon(Icons.notifications_outlined),
+          NotificationBell( 
+            key: const Key('notification_bell'),
           ),
           const SizedBox(width: 8),
         ],

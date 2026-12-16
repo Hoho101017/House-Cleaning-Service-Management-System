@@ -8,6 +8,7 @@ import '../../features/customer/presentation/screens/customer_profile.dart';
 import '../../features/worker/presentation/screens/worker_profile.dart';
 import '../../features/bookings/presentation/screens/booking_schedule_screen.dart';
 import '../../features/payments/presentation/payment_tracking_page.dart';
+import '../../features/notifications/presentation/notifications_page.dart';
 
 class AppRoutes {
   static const home = '/';
@@ -18,6 +19,7 @@ class AppRoutes {
   static const workerProfile = '/worker-profile';
   static const bookingSchedule = '/booking-schedule';
   static const paymentTracking = '/payment-tracking';
+  static const notifications = '/notifications';
 
   static final Map<String, WidgetBuilder> routes = {
     home: (_) => const MainPage(),
@@ -28,5 +30,6 @@ class AppRoutes {
     workerProfile: (_) => const WorkerProfilePage(),
     bookingSchedule: (_) => const BookingTimetableScreen(),
     paymentTracking: (_) => const PaymentTrackingPage(),
+    notifications: (_) => const NotificationsPage(),
   };
 }
