@@ -15,11 +15,8 @@
                   <BuildableReference
                      BuildableIdentifier = "primary"
                      BlueprintIdentifier = "33CC10EC2044A3C60003C045"
-<<<<<<< HEAD
                      BuildableName = "housekeeping_management_system.app"
-=======
-                     BuildableName = "hkms.app"
->>>>>>> 104511
+
                      BlueprintName = "Runner"
                      ReferencedContainer = "container:Runner.xcodeproj">
                   </BuildableReference>
@@ -37,11 +34,8 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "33CC10EC2044A3C60003C045"
-<<<<<<< HEAD
                BuildableName = "housekeeping_management_system.app"
-=======
-               BuildableName = "hkms.app"
->>>>>>> 104511
+
                BlueprintName = "Runner"
                ReferencedContainer = "container:Runner.xcodeproj">
             </BuildableReference>
@@ -57,11 +51,9 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "33CC10EC2044A3C60003C045"
-<<<<<<< HEAD
+
             BuildableName = "housekeeping_management_system.app"
-=======
-            BuildableName = "hkms.app"
->>>>>>> 104511
+
             BlueprintName = "Runner"
             ReferencedContainer = "container:Runner.xcodeproj">
          </BuildableReference>
@@ -96,11 +88,8 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "33CC10EC2044A3C60003C045"
-<<<<<<< HEAD
             BuildableName = "housekeeping_management_system.app"
-=======
-            BuildableName = "hkms.app"
->>>>>>> 104511
+
             BlueprintName = "Runner"
             ReferencedContainer = "container:Runner.xcodeproj">
          </BuildableReference>
@@ -117,11 +106,8 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "33CC10EC2044A3C60003C045"
-<<<<<<< HEAD
-            BuildableName = "housekeeping_management_system.app"
-=======
-            BuildableName = "hkms.app"
->>>>>>> 104511
+            BuildableName = "housekeeping_management_system.app"S
+
             BlueprintName = "Runner"
             ReferencedContainer = "container:Runner.xcodeproj">
          </BuildableReference>
