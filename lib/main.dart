@@ -2,9 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import 'features/home/presentation/main_page.dart';
-import 'features/authentication/presentation/screens/login_page.dart';
-import 'features/authentication/presentation/screens/signup_page.dart';
+import 'app.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -15,37 +13,4 @@ Future<void> main() async {
   );
 
   runApp(const ProviderScope(child: MyApp()));
-}
-
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
-
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Madam Housekeeping Service Management ',
-      theme: ThemeData(
-        useMaterial3: true,
-        scaffoldBackgroundColor: const Color(0xFFF5F6FC),
-        colorScheme:
-        ColorScheme.fromSeed(
-          seedColor: const Color(0xFF1A237E),
-          brightness: Brightness.light,
-        ).copyWith(
-          primary: const Color(0xFF1A237E),
-          secondary: const Color(0xFFFBC02D),
-        ),
-        appBarTheme: const AppBarTheme(
-          backgroundColor: Color(0xFF1A237E),
-          foregroundColor: Colors.white,
-        ),
-      ),
-      debugShowCheckedModeBanner: false,
-      initialRoute: '/',
-      routes: {
-        '/': (_) => const MainPage(),
-        '/signup': (_) => SignUpPage(),
-        '/login': (_) => LoginPage(),
-      },
-    );
-  }
 }
