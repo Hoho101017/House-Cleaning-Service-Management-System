@@ -15,6 +15,10 @@ final customerProvider =  FutureProvider<List<Map<String, dynamic>>>((ref) async
   return ref.watch(bookingRepositoryProvider).getCustomers();
 });
 
+final regularCustomerProvider =  FutureProvider<List<Map<String, dynamic>>>((ref) async {
+  return ref.watch(bookingRepositoryProvider).getRegularCustomers();
+});
+
 final workerProvider = FutureProvider<List<Map<String, dynamic>>>((ref) async {
   return ref.watch(bookingRepositoryProvider).getWorkers();
 });

@@ -827,7 +827,8 @@ class _BookingTimetableScreenState
 
       // Save image directly to the device gallery
       final fileName =
-          'Weekly_Schedule_${start.year}_${start.month.toString().padLeft(2, '0')}_${start.day.toString().padLeft(2, '0')}';
+          'Weekly_Schedule_'
+          '${start.year}_${start.month.toString().padLeft(2, '0')}_${start.day.toString().padLeft(2, '0')}';
 
       await Gal.putImageBytes(
         imageBytes,
@@ -871,6 +872,115 @@ class _BookingTimetableScreenState
           isDownloading = false;
         });
       }
+    }
+  }
+
+  Future<void> _selectCustomerForAutoScheduling() async {
+    try {
+
+      // Get all regular customers from Supabase through Riverpod.
+      final regularCustomers = await ref.read(regularCustomerProvider.future);
+
+      if (!mounted) return;
+
+      if (regularCustomers.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('No regular customers found.')),
+        );
+        return;
+      }
+
+      final selectedCustomer = await showDialog<Map<String, dynamic>>(
+        context: context,
+        builder: (context) {
+          return AlertDialog(
+            title: const Text('Automatic Scheduling'),
+
+            content: SizedBox(
+              width: double.maxFinite,
+              height: 450,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Select a regular customer to activate automatic booking scheduling.',
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: Colors.grey,
+                    ),
+                  ),
+
+                  const SizedBox(height: 16),
+
+                  const Text(
+                    'Select Customer',
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 16,
+                    ),
+                  ),
+
+                  const SizedBox(height: 8),
+
+                  Expanded(
+                    child: regularCustomers.isEmpty
+                        ? const Center(
+                      child: Text('No regular customers found.'),
+                    )
+                    : ListView.builder(
+                      itemCount: regularCustomers.length,
+                      itemBuilder: (context, index) {
+                        final regularCustomer = regularCustomers[index];
+                        final customerDetails = regularCustomer['Customer'] as Map<String, dynamic>?;
+
+                        return ListTile(
+                          leading: const CircleAvatar(
+                            child: Icon(Icons.person),
+                          ),
+                          title: Text(
+                            customerDetails?['Customer_Name']?.toString() ?? 'Unknown',
+                          ),
+                          subtitle: Text(
+                            'Customer ID: ${regularCustomer['Customer_ID']}',
+                          ),
+                          onTap: () {
+                            Navigator.pop(context, regularCustomer);
+                          },
+                        );
+                      },
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: const Text('Cancel'),
+              ),
+            ],
+          );
+        },
+      );
+
+      if (!mounted || selectedCustomer == null) return;
+
+      // Navigate to AutoSchedulingScreen and pass selected regular customer.
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) => AutoSchedulingScreen(
+            customerId: int.parse(selectedCustomer['Customer_ID'].toString(),
+          ),
+        ),
+      ),);
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Error selecting customer: $e')),
+      );
     }
   }
 
@@ -922,18 +1032,14 @@ class _BookingTimetableScreenState
   //For weekly view, it always starts from the date of Monday
   void _previousDate() {
     setState(() {
-      selectedDate = selectedDate.add(
-        Duration(days: showWeekly ? -7 : -1),
-      );
+      selectedDate = selectedDate.add( Duration(days: showWeekly ? -7 : -1),);
     });
   }
 
   //For weekly view, it always starts from the date of Monday
   void _nextDate() {
     setState(() {
-      selectedDate = selectedDate.add(
-        Duration(days: showWeekly ? 7 : 1),
-      );
+      selectedDate = selectedDate.add(Duration(days: showWeekly ? 7 : 1),);
     });
   }
 
