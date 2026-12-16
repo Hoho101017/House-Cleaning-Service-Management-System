@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import '../../bookings/presentation/screens/booking_schedule_screen.dart';
+import 'package:housekeeping_management_system/core/named_routes/app_routes.dart';
 
 class HomePage extends StatelessWidget {
   const HomePage({super.key});
@@ -20,38 +20,14 @@ class HomePage extends StatelessWidget {
   // ------------------ DASHBOARD MODULES ------------------
 
   static const List<Map<String, dynamic>> modules = [
-    {
-      'title': 'Customer Profile',
-      'icon': Icons.people_alt_rounded,
-    },
-    {
-      'title': 'Worker Profile',
-      'icon': Icons.badge_rounded,
-    },
-    {
-      'title': 'Booking & Scheduling',
-      'icon': Icons.calendar_month_rounded,
-    },
-    {
-      'title': 'Worker Workload',
-      'icon': Icons.work_history_rounded,
-    },
-    {
-      'title': 'Payment Tracking',
-      'icon': Icons.account_balance_wallet_rounded,
-    },
-    {
-      'title': 'Worker Salary',
-      'icon': Icons.payments_rounded,
-    },
-    {
-      'title': 'Business Expenses',
-      'icon': Icons.receipt_long_rounded,
-    },
-    {
-      'title': 'Monthly Cash Flow',
-      'icon': Icons.bar_chart_rounded,
-    },
+    {'title': 'Customer Profile', 'icon': Icons.people_alt_rounded},
+    {'title': 'Worker Profile', 'icon': Icons.badge_rounded},
+    {'title': 'Booking & Scheduling', 'icon': Icons.calendar_month_rounded},
+    {'title': 'Worker Workload', 'icon': Icons.work_history_rounded},
+    {'title': 'Payment Tracking', 'icon': Icons.account_balance_wallet_rounded},
+    {'title': 'Worker Salary', 'icon': Icons.payments_rounded},
+    {'title': 'Business Expenses', 'icon': Icons.receipt_long_rounded},
+    {'title': 'Monthly Cash Flow', 'icon': Icons.bar_chart_rounded},
   ];
 
   // ------------------ MESSAGE ------------------
@@ -62,41 +38,33 @@ class HomePage extends StatelessWidget {
         content: Text(message),
         behavior: SnackBarBehavior.floating,
         backgroundColor: primaryIndigo,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
     );
   }
 
   // ------------------ MODULE CARD ------------------
 
-  Widget _buildModuleCard(
-      BuildContext context,
-      Map<String, dynamic> module,
-      ) {
+  Widget _buildModuleCard(BuildContext context, Map<String, dynamic> module) {
     return Card(
       elevation: 2,
-      shadowColor: primaryIndigo.withOpacity(0.08),
+      shadowColor: primaryIndigo.withValues(alpha: 0.08),
       color: Colors.white,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(18),
-      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
       child: InkWell(
         borderRadius: BorderRadius.circular(18),
         onTap: () {
-          if (module['title'] == 'Booking & Scheduling') {
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (context) => const BookingTimetableScreen(),
-              ),
-            );
-          } else {
-            _showMessage(
-              context,
-              '${module['title']} selected',
-            );
+          switch (module['title']) {
+            case 'Customer Profile':
+              Navigator.pushNamed(context, AppRoutes.customerProfile);
+              break;
+
+            case 'Booking & Scheduling':
+              Navigator.pushNamed(context, AppRoutes.bookingSchedule);
+              break;
+
+            default:
+              _showMessage(context, '${module['title']} selected');
           }
         },
         child: Padding(
@@ -147,17 +115,14 @@ class HomePage extends StatelessWidget {
       padding: const EdgeInsets.all(22),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-          colors: [
-            Color(0xFF3949AB),
-            Color(0xFF1A237E),
-          ],
+          colors: [Color(0xFF3949AB), Color(0xFF1A237E)],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
         borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
-            color: primaryIndigo.withOpacity(0.18),
+            color: primaryIndigo.withValues(alpha: 0.18),
             blurRadius: 12,
             offset: const Offset(0, 5),
           ),
@@ -180,7 +145,7 @@ class HomePage extends StatelessWidget {
           Text(
             'Manage your housekeeping business with ease',
             style: TextStyle(
-              color: Colors.white.withOpacity(0.85),
+              color: Colors.white.withValues(alpha: 0.85),
               fontSize: 13,
               height: 1.5,
             ),
@@ -189,10 +154,7 @@ class HomePage extends StatelessWidget {
           const SizedBox(height: 18),
 
           Container(
-            padding: const EdgeInsets.symmetric(
-              horizontal: 14,
-              vertical: 8,
-            ),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
             decoration: BoxDecoration(
               color: secondaryYellow,
               borderRadius: BorderRadius.circular(10),
@@ -225,10 +187,7 @@ class HomePage extends StatelessWidget {
         elevation: 0,
         title: const Text(
           'Housekeeping Management System',
-          style: TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.bold,
-          ),
+          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
         ),
         centerTitle: false,
         actions: [
@@ -271,18 +230,14 @@ class HomePage extends StatelessWidget {
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
                 itemCount: modules.length,
-                gridDelegate:
-                const SliverGridDelegateWithFixedCrossAxisCount(
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                   crossAxisCount: 2,
                   crossAxisSpacing: 12,
                   mainAxisSpacing: 12,
                   childAspectRatio: 1.05,
                 ),
                 itemBuilder: (context, index) {
-                  return _buildModuleCard(
-                    context,
-                    modules[index],
-                  );
+                  return _buildModuleCard(context, modules[index]);
                 },
               ),
 

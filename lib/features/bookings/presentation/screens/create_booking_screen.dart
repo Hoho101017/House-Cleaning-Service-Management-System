@@ -1,4 +1,5 @@
-import 'package:housekeeping_management_system/features/bookings/data/booking_repository.dart';
+import '../../data/booking_repository.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -85,8 +86,7 @@ class _CreateBookingScreenState extends ConsumerState<CreateBookingScreen> {
 
     selectedDate = widget.preselectedDate ?? DateTime.now();
 
-    selectedSession =
-        widget.preselectedSession ?? '08:00-12:00';
+    selectedSession = widget.preselectedSession ?? '08:00-12:00';
 
     _serviceTimeController.text = selectedSession;
 
@@ -121,9 +121,9 @@ class _CreateBookingScreenState extends ConsumerState<CreateBookingScreen> {
   }
 
   Widget _buildForm(
-      List<Map<String, dynamic>> customers,
-      List<Map<String, dynamic>> workers,
-      ) {
+    List<Map<String, dynamic>> customers,
+    List<Map<String, dynamic>> workers,
+  ) {
     return Form(
       key: _formKey,
       child: ListView(
@@ -135,16 +135,12 @@ class _CreateBookingScreenState extends ConsumerState<CreateBookingScreen> {
           DropdownButtonFormField<int>(
             initialValue: selectedCustomer,
             isExpanded: true,
-            decoration: _decoration(
-              'Select Customer',
-              Icons.person_outline,
-            ),
+            decoration: _decoration('Select Customer', Icons.person_outline),
             items: customers.map((customer) {
               return DropdownMenuItem<int>(
                 value: (customer['Customer_ID'] as num).toInt(),
                 child: Text(
-                  customer['Customer_Name']?.toString() ??
-                      'Unnamed Customer',
+                  customer['Customer_Name']?.toString() ?? 'Unnamed Customer',
                 ),
               );
             }).toList(),
@@ -154,8 +150,7 @@ class _CreateBookingScreenState extends ConsumerState<CreateBookingScreen> {
 
                 if (value != null) {
                   final customer = customers.firstWhere(
-                        (item) =>
-                    (item['Customer_ID'] as num).toInt() == value,
+                    (item) => (item['Customer_ID'] as num).toInt() == value,
                   );
 
                   _addressController.text =
@@ -164,7 +159,7 @@ class _CreateBookingScreenState extends ConsumerState<CreateBookingScreen> {
               });
             },
             validator: (value) =>
-            value == null ? 'Please select a customer' : null,
+                value == null ? 'Please select a customer' : null,
           ),
 
           const SizedBox(height: 24),
@@ -220,13 +215,11 @@ class _CreateBookingScreenState extends ConsumerState<CreateBookingScreen> {
           TextFormField(
             controller: _serviceTimeController,
             keyboardType: TextInputType.datetime,
-            decoration: _decoration(
-              'Service Time (Start-End)',
-              Icons.schedule,
-            ).copyWith(
-              hintText: 'Example: 08:00-12:30',
-              helperText: '24-hour format. You can customise the time.',
-            ),
+            decoration: _decoration('Service Time (Start-End)', Icons.schedule)
+                .copyWith(
+                  hintText: 'Example: 08:00-12:30',
+                  helperText: '24-hour format. You can customise the time.',
+                ),
 
             onChanged: (_) {
               setState(() {});
@@ -263,10 +256,7 @@ class _CreateBookingScreenState extends ConsumerState<CreateBookingScreen> {
                 ),
                 child: Row(
                   children: [
-                    const Icon(
-                      Icons.timer_outlined,
-                      color: Color(0xFF1A237E),
-                    ),
+                    const Icon(Icons.timer_outlined, color: Color(0xFF1A237E)),
                     const SizedBox(width: 10),
                     Text(
                       hours == null
@@ -298,8 +288,7 @@ class _CreateBookingScreenState extends ConsumerState<CreateBookingScreen> {
               'Service Address',
               Icons.location_on_outlined,
             ),
-            validator: (value) =>
-            value == null || value.trim().isEmpty
+            validator: (value) => value == null || value.trim().isEmpty
                 ? 'Please enter service address'
                 : null,
           ),
@@ -311,19 +300,10 @@ class _CreateBookingScreenState extends ConsumerState<CreateBookingScreen> {
           DropdownButtonFormField<String>(
             initialValue: selectedPaymentStatus,
             isExpanded: true,
-            decoration: _decoration(
-              'Payment Status',
-              Icons.payments_outlined,
-            ),
+            decoration: _decoration('Payment Status', Icons.payments_outlined),
             items: const [
-              DropdownMenuItem(
-                value: 'Paid',
-                child: Text('Paid'),
-              ),
-              DropdownMenuItem(
-                value: 'Unpaid',
-                child: Text('Unpaid'),
-              ),
+              DropdownMenuItem(value: 'Paid', child: Text('Paid')),
+              DropdownMenuItem(value: 'Unpaid', child: Text('Unpaid')),
             ],
             onChanged: (value) {
               if (value != null) {
@@ -352,24 +332,17 @@ class _CreateBookingScreenState extends ConsumerState<CreateBookingScreen> {
                 Icons.account_balance_wallet_outlined,
               ),
               items: const [
-                DropdownMenuItem(
-                  value: 'Cash',
-                  child: Text('Cash'),
-                ),
+                DropdownMenuItem(value: 'Cash', child: Text('Cash')),
                 DropdownMenuItem(
                   value: 'Online Banking',
                   child: Text('Online Banking'),
                 ),
-                DropdownMenuItem(
-                  value: 'E-Wallet',
-                  child: Text('E-Wallet'),
-                ),
+                DropdownMenuItem(value: 'E-Wallet', child: Text('E-Wallet')),
               ],
               onChanged: (value) =>
                   setState(() => selectedPaymentMethod = value),
-              validator: (value) => value == null
-                  ? 'Please select a payment method'
-                  : null,
+              validator: (value) =>
+                  value == null ? 'Please select a payment method' : null,
             ),
 
             const SizedBox(height: 16),
@@ -402,8 +375,7 @@ class _CreateBookingScreenState extends ConsumerState<CreateBookingScreen> {
                 return DropdownMenuItem<int?>(
                   value: (worker['Worker_ID'] as num).toInt(),
                   child: Text(
-                    worker['Worker_Name']?.toString() ??
-                        'Unnamed Worker',
+                    worker['Worker_Name']?.toString() ?? 'Unnamed Worker',
                   ),
                 );
               }),
@@ -411,10 +383,10 @@ class _CreateBookingScreenState extends ConsumerState<CreateBookingScreen> {
             onChanged: isLoadingWorkers
                 ? null
                 : (value) {
-              setState(() {
-                selectedWorker = value;
-              });
-            },
+                    setState(() {
+                      selectedWorker = value;
+                    });
+                  },
           ),
 
           const SizedBox(height: 24),
@@ -444,16 +416,14 @@ class _CreateBookingScreenState extends ConsumerState<CreateBookingScreen> {
                 ),
               ),
               child: isSaving
-                  ? const CircularProgressIndicator(
-                color: Colors.white,
-              )
+                  ? const CircularProgressIndicator(color: Colors.white)
                   : const Text(
-                'Create Booking',
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 16,
-                ),
-              ),
+                      'Create Booking',
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 16,
+                      ),
+                    ),
             ),
           ),
         ],
@@ -469,10 +439,7 @@ class _CreateBookingScreenState extends ConsumerState<CreateBookingScreen> {
       children: [
         const Text(
           'Service Price (RM)',
-          style: TextStyle(
-            color: primaryIndigo,
-            fontWeight: FontWeight.w600,
-          ),
+          style: TextStyle(color: primaryIndigo, fontWeight: FontWeight.w600),
         ),
         const SizedBox(height: 10),
         Wrap(
@@ -487,8 +454,7 @@ class _CreateBookingScreenState extends ConsumerState<CreateBookingScreen> {
               selectedColor: secondaryYellow,
               labelStyle: TextStyle(
                 color: primaryIndigo,
-                fontWeight:
-                isSelected ? FontWeight.bold : FontWeight.normal,
+                fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
               ),
               onSelected: (_) {
                 setState(() {
@@ -502,16 +468,13 @@ class _CreateBookingScreenState extends ConsumerState<CreateBookingScreen> {
         const SizedBox(height: 12),
         TextFormField(
           controller: _priceController,
-          keyboardType: const TextInputType.numberWithOptions(
-            decimal: true,
-          ),
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
           decoration: _decoration(
             'Enter or customise price',
             Icons.payments_outlined,
           ),
           onChanged: (_) {
-            final enteredPrice =
-            double.tryParse(_priceController.text);
+            final enteredPrice = double.tryParse(_priceController.text);
 
             setState(() {
               selectedPresetPrice = prices.contains(enteredPrice)
@@ -560,10 +523,7 @@ class _CreateBookingScreenState extends ConsumerState<CreateBookingScreen> {
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(13),
-        borderSide: const BorderSide(
-          color: primaryIndigo,
-          width: 1.5,
-        ),
+        borderSide: const BorderSide(color: primaryIndigo, width: 1.5),
       ),
     );
   }
@@ -576,14 +536,11 @@ class _CreateBookingScreenState extends ConsumerState<CreateBookingScreen> {
     return InkWell(
       onTap: onTap,
       child: InputDecorator(
-        decoration: _decoration(
-          label,
-          Icons.calendar_today,
-        ),
+        decoration: _decoration(label, Icons.calendar_today),
         child: Text(
           '${date.day.toString().padLeft(2, '0')}/'
-              '${date.month.toString().padLeft(2, '0')}/'
-              '${date.year}',
+          '${date.month.toString().padLeft(2, '0')}/'
+          '${date.year}',
         ),
       ),
     );
@@ -639,9 +596,8 @@ class _CreateBookingScreenState extends ConsumerState<CreateBookingScreen> {
         // Remove selected worker if no longer available.
         if (selectedWorker != null &&
             !availableWorkers.any(
-                  (worker) =>
-              (worker['Worker_ID'] as num).toInt() ==
-                  selectedWorker,
+              (worker) =>
+                  (worker['Worker_ID'] as num).toInt() == selectedWorker,
             )) {
           selectedWorker = null;
         }
@@ -662,7 +618,6 @@ class _CreateBookingScreenState extends ConsumerState<CreateBookingScreen> {
       }
     }
   }
-
 
   Future<void> _selectServiceDate() async {
 
@@ -713,26 +668,21 @@ class _CreateBookingScreenState extends ConsumerState<CreateBookingScreen> {
     final int customerId = selectedCustomer!;
     final int? workerId = selectedWorker;
     final DateTime finalServiceDate = selectedDate;
-    final String finalServiceTime =
-    _serviceTimeController.text.trim();
+    final String finalServiceTime = _serviceTimeController.text.trim();
 
-    final double finalServicePrice =
-    double.parse(_priceController.text.trim());
+    final double finalServicePrice = double.parse(_priceController.text.trim());
 
-    final String finalServiceAddress =
-    _addressController.text.trim();
+    final String finalServiceAddress = _addressController.text.trim();
 
     final String? finalNotes = _notesController.text.trim().isEmpty
         ? null
         : _notesController.text.trim();
 
-    final DateTime? finalPaymentDate =
-    selectedPaymentStatus == 'Paid'
+    final DateTime? finalPaymentDate = selectedPaymentStatus == 'Paid'
         ? selectedPaymentDate
         : null;
 
-    final String? finalPaymentMethod =
-    selectedPaymentStatus == 'Paid'
+    final String? finalPaymentMethod = selectedPaymentStatus == 'Paid'
         ? selectedPaymentMethod
         : null;
 
@@ -744,8 +694,9 @@ class _CreateBookingScreenState extends ConsumerState<CreateBookingScreen> {
       final repository = ref.read(bookingRepositoryProvider);
 
       // Calculate assignment hours using BookingRepository.
-      final double assignmentHours =
-      repository.calculateAssignmentHours(finalServiceTime);
+      final double assignmentHours = repository.calculateAssignmentHours(
+        finalServiceTime,
+      );
 
       // Step 1: Create payment.
       final paymentId = await repository.createPayment(
@@ -782,9 +733,7 @@ class _CreateBookingScreenState extends ConsumerState<CreateBookingScreen> {
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Booking created successfully!'),
-        ),
+        const SnackBar(content: Text('Booking created successfully!')),
       );
 
       Navigator.pop(context, true);
@@ -792,9 +741,7 @@ class _CreateBookingScreenState extends ConsumerState<CreateBookingScreen> {
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Unable to create booking: $error'),
-        ),
+        SnackBar(content: Text('Unable to create booking: $error')),
       );
     } finally {
       if (mounted) {
@@ -806,24 +753,18 @@ class _CreateBookingScreenState extends ConsumerState<CreateBookingScreen> {
   }
 }
 
-
 // EDIT BOOKING SCREEN
 class EditBookingScreen extends ConsumerStatefulWidget {
   final Booking booking;
 
-  const EditBookingScreen({
-    super.key,
-    required this.booking,
-  });
+  const EditBookingScreen({super.key, required this.booking});
 
   @override
-  ConsumerState<EditBookingScreen> createState() =>
-      _EditBookingScreenState();
+  ConsumerState<EditBookingScreen> createState() => _EditBookingScreenState();
 }
 
 // Edit booking
-class _EditBookingScreenState
-    extends ConsumerState<EditBookingScreen> {
+class _EditBookingScreenState extends ConsumerState<EditBookingScreen> {
   static const Color primaryIndigo = Color(0xFF1A237E);
 
   final _formKey = GlobalKey<FormState>();
@@ -853,17 +794,13 @@ class _EditBookingScreenState
 
     final booking = widget.booking;
 
-    _serviceTimeController = TextEditingController(
-      text: booking.serviceTime,
-    );
+    _serviceTimeController = TextEditingController(text: booking.serviceTime);
 
     _priceController = TextEditingController(
       text: booking.servicePrice.toString(),
     );
 
-    _addressController = TextEditingController(
-      text: booking.serviceAddress,
-    );
+    _addressController = TextEditingController(text: booking.serviceAddress);
 
     _notesController = TextEditingController(
       text: booking.additionalNotes ?? '',
@@ -895,12 +832,8 @@ class _EditBookingScreenState
         title: const Text('Edit Booking'),
       ),
       body: customers.when(
-        loading: () => const Center(
-          child: CircularProgressIndicator(),
-        ),
-        error: (error, stack) => Center(
-          child: Text('$error'),
-        ),
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (error, stack) => Center(child: Text('$error')),
         data: (customerList) => Form(
           key: _formKey,
           child: ListView(
@@ -917,11 +850,9 @@ class _EditBookingScreenState
                 ),
                 items: customerList.map((customer) {
                   return DropdownMenuItem<int>(
-                    value:
-                    (customer['Customer_ID'] as num).toInt(),
+                    value: (customer['Customer_ID'] as num).toInt(),
                     child: Text(
-                      customer['Customer_Name']?.toString() ??
-                          'Customer',
+                      customer['Customer_Name']?.toString() ?? 'Customer',
                     ),
                   );
                 }).toList(),
@@ -1082,8 +1013,7 @@ class _EditBookingScreenState
                   filled: true,
                   fillColor: Colors.white,
                 ),
-                validator: (value) =>
-                value == null || value.trim().isEmpty
+                validator: (value) => value == null || value.trim().isEmpty
                     ? 'Address is required'
                     : null,
               ),
@@ -1201,10 +1131,7 @@ class _EditBookingScreenState
                       const SizedBox(height: 8),
                       const Text(
                         'This payment has already been completed and cannot be modified.',
-                        style: TextStyle(
-                          color: Colors.green,
-                          fontSize: 13,
-                        ),
+                        style: TextStyle(color: Colors.green, fontSize: 13),
                       ),
                     ],
                   ],
@@ -1234,9 +1161,7 @@ class _EditBookingScreenState
                     foregroundColor: Colors.white,
                   ),
                   child: isSaving
-                      ? const CircularProgressIndicator(
-                    color: Colors.white,
-                  )
+                      ? const CircularProgressIndicator(color: Colors.white)
                       : const Text('Save Changes'),
                 ),
               ),
@@ -1289,26 +1214,21 @@ class _EditBookingScreenState
     if (markAsPaid) {
       if (selectedPaymentDate == null) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Please select the payment date'),
-          ),
+          const SnackBar(content: Text('Please select the payment date')),
         );
         return;
       }
 
       if (selectedPaymentMethod == null) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Please select the payment method'),
-          ),
+          const SnackBar(content: Text('Please select the payment method')),
         );
         return;
       }
     }
 
     // Get the customised service time
-    final finalServiceTime =
-    _serviceTimeController.text.trim();
+    final finalServiceTime = _serviceTimeController.text.trim();
 
     setState(() => isSaving = true);
 
@@ -1316,8 +1236,9 @@ class _EditBookingScreenState
       final repository = ref.read(bookingRepositoryProvider);
 
       // Calculate the actual assignment hours
-      final assignmentHours =
-      repository.calculateAssignmentHours(finalServiceTime);
+      final assignmentHours = repository.calculateAssignmentHours(
+        finalServiceTime,
+      );
 
       /// Update booking information
       await repository.updateBooking(
@@ -1330,7 +1251,7 @@ class _EditBookingScreenState
         additionalNotes: _notesController.text.trim(),
       );
 
-// Update payment information if admin marks it as Paid
+      // Update payment information if admin marks it as Paid
       if (!isAlreadyPaid && markAsPaid) {
         await repository.updatePayment(
           paymentId: widget.booking.paymentId,
@@ -1358,9 +1279,7 @@ class _EditBookingScreenState
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Booking updated successfully!'),
-        ),
+        const SnackBar(content: Text('Booking updated successfully!')),
       );
 
       Navigator.pop(context, true);
@@ -1368,9 +1287,7 @@ class _EditBookingScreenState
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Unable to update booking: $error'),
-        ),
+        SnackBar(content: Text('Unable to update booking: $error')),
       );
     } finally {
       if (mounted) {

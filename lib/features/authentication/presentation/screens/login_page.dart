@@ -1,8 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:housekeeping_management_system/core/named_routes/app_routes.dart';
 
-import '../../../home/presentation/home_page.dart';
-import 'signup_page.dart';
 import 'authentication_ui.dart';
 
 class LoginPage extends StatefulWidget {
@@ -52,17 +51,11 @@ class _LoginPageState extends State<LoginPage> {
   }
 
   void _openHome() {
-    Navigator.pushReplacement(
-      context,
-      MaterialPageRoute(builder: (_) => HomePage()),
-    );
+    Navigator.pushReplacementNamed(context, AppRoutes.dashboard);
   }
 
   void _openSignUp() {
-    Navigator.push(
-      context,
-      MaterialPageRoute(builder: (_) => const SignUpPage()),
-    );
+    Navigator.pushNamed(context, AppRoutes.signup);
   }
 
   void _showMessage(String message, {bool isError = false}) {

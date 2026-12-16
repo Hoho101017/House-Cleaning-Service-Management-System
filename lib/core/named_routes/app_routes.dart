@@ -1,0 +1,26 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../features/home/presentation/home_page.dart';
+import '../../features/home/presentation/main_page.dart';
+import '../../features/authentication/presentation/screens/login_page.dart';
+import '../../features/authentication/presentation/screens/signup_page.dart';
+import '../../features/customer/presentation/screens/customer_profile.dart';
+import '../../features/bookings/presentation/screens/booking_schedule_screen.dart';
+
+class AppRoutes {
+  static const home = '/';
+  static const dashboard = '/dashboard';
+  static const login = '/login';
+  static const signup = '/signup';
+  static const customerProfile = '/customer-profile';
+  static const bookingSchedule = '/booking-schedule';
+
+  static final Map<String, WidgetBuilder> routes = {
+    home: (_) => const MainPage(),
+    dashboard: (_) => const HomePage(),
+    login: (_) => const LoginPage(),
+    signup: (_) => const SignUpPage(),
+    customerProfile: (_) => const CustomerProfilePage(),
+    bookingSchedule: (_) => const BookingTimetableScreen(),
+  };
+}
