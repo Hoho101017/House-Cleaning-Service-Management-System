@@ -10,7 +10,7 @@ import '../../../../core/config/ai_config.dart';
 import '../../ai/receipt_extraction.dart';
 import '../../domain/expense_type.dart';
 import '../providers/expense_providers.dart';
-
+import 'package:shared_preferences/shared_preferences.dart'; //dont ask again prompt option - ai consent after input image
 /// UI-11 (manual) and UI-12 (AI receipt scan) share this one form.
 /// - manual: admin types everything, receipt is optional evidence.
 /// - aiScan: admin captures/uploads a receipt, the form is auto-filled,
@@ -232,25 +232,72 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
     });
   }
 
-  Future<bool?> _askConsent() => showDialog<bool>(
-    context: context,
-    builder: (_) => AlertDialog(
-      title: const Text('Send receipt text to AI?'),
-      content: const Text(
-        'The text read from this receipt will be sent securely to an AI service to find the amount, date and expense type. The image itself is not sent.',
+  // Show the AI consent dialog and remember the user's choice when requested.
+  Future<bool> _askConsent() async {
+    final prefs = await SharedPreferences.getInstance();
+
+    // Check whether the user has previously chosen to remember their decision.
+    final savedConsent = prefs.getBool('receipt_ai_consent');
+
+    if (savedConsent != null) {
+      return savedConsent;
+    }
+
+    bool dontAskAgain = false;
+
+    // Show the consent dialog for the first-time user.
+    final result = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: const Text('Send receipt text to AI?'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'The text read from this receipt will be sent securely '
+                    'to an AI service to find the amount, date and expense type. '
+                    'The image itself is not sent.',
+              ),
+
+              // Allow users to remember their consent decision.
+              CheckboxListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text("Don't ask again"),
+                value: dontAskAgain,
+                controlAffinity: ListTileControlAffinity.leading,
+                onChanged: (value) {
+                  setDialogState(() {
+                    dontAskAgain = value ?? false;
+                  });
+                },
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: const Text('Continue'),
+            ),
+          ],
+        ),
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context, false),
-          child: const Text('Cancel'),
-        ),
-        FilledButton(
-          onPressed: () => Navigator.pop(context, true),
-          child: const Text('Continue'),
-        ),
-      ],
-    ),
-  );
+    );
+
+    final consent = result ?? false;
+
+    // Save the decision only when the user checks Don't ask again.
+    if (dontAskAgain && result != null) {
+      await prefs.setBool('receipt_ai_consent', consent);
+    }
+
+    return consent;
+  }
 
   // ------------------------------------------------------------------
   // Save (FR-13 steps 4-5)

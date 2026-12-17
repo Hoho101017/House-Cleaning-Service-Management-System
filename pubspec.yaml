@@ -52,6 +52,9 @@ dependencies:
   screenshot: ^3.0.0
   flutter_local_notifications: ^23.2.0
   timezone: ^0.11.2
+    # Stores the user's AI consent preference locally.
+    # Used to remember whether the user selected "Don't ask again".
+  shared_preferences: ^2.5.0
 
 dev_dependencies:
   flutter_test:
