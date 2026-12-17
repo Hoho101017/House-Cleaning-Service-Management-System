@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 /// One payment row shown on the Payment Tracking screen.
 class PaymentRecord {
   final int bookingId;
+  final int paymentId;
   final String customerName;
   final DateTime serviceDate;
   final double amount;
@@ -10,6 +11,7 @@ class PaymentRecord {
 
   const PaymentRecord({
     required this.bookingId,
+    required this.paymentId,
     required this.customerName,
     required this.serviceDate,
     required this.amount,
@@ -26,9 +28,12 @@ class PaymentRepository {
     String? customerName,
     String? bookingId,
   }) async {
-    var query = _client.from('Booking').select(
-        'Booking_ID, Service_Date, Service_Price, '
-        'Customer!inner(Customer_Name), Payment!inner(Payment_Status)');
+    var query = _client
+        .from('Booking')
+        .select(
+          'Booking_ID, Payment_ID, Service_Date, Service_Price, '
+          'Customer!inner(Customer_Name), Payment!inner(Payment_Status)',
+        );
 
     if (date != null) {
       query = query.eq('Service_Date', date.toIso8601String().substring(0, 10));
@@ -47,6 +52,7 @@ class PaymentRepository {
     return rows.map((r) {
       return PaymentRecord(
         bookingId: r['Booking_ID'] as int,
+        paymentId: (r['Payment_ID'] as num).toInt(),
         customerName: (r['Customer'] as Map)['Customer_Name'] as String,
         serviceDate: DateTime.parse(r['Service_Date'] as String),
         amount: (r['Service_Price'] as num).toDouble(),
@@ -55,11 +61,18 @@ class PaymentRepository {
     }).toList();
   }
 
-  /// Records the payment (sets the booking's Payment row to Paid).
-  Future<void> insertPayment(PaymentRecord payment) async {
-    await _client.rpc('mark_booking_paid', params: {
-      'p_booking_id': payment.bookingId,
-    });
+  Future<void> markPaid({
+    required int paymentId,
+    required String paymentMethod,
+  }) async {
+    await _client
+        .from('Payment')
+        .update({
+          'Payment_Status': 'Paid',
+          'Payment_Method': paymentMethod,
+          'Payment_Date': DateTime.now().toIso8601String().substring(0, 10),
+        })
+        .eq('Payment_ID', paymentId);
   }
 
   Future<void> updatePayment(int bookingId, {required bool isPaid}) async {

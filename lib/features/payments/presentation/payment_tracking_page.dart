@@ -1,5 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:housekeeping_management_system/features/bookings/data/booking.dart';
+import 'package:housekeeping_management_system/features/bookings/presentation/screens/booking_details_screen.dart';
+import 'package:housekeeping_management_system/features/bookings/providers/booking_provider.dart';
 
 import '../data/payment_repository.dart';
 import '../providers/payment_provider.dart';
@@ -10,7 +13,9 @@ String _fmt(DateTime d) =>
 String? _orNull(String s) => s.trim().isEmpty ? null : s.trim();
 
 class PaymentTrackingPage extends ConsumerStatefulWidget {
-  const PaymentTrackingPage({super.key});
+  const PaymentTrackingPage({super.key, this.bookingId});
+
+  final int? bookingId;
 
   @override
   ConsumerState<PaymentTrackingPage> createState() =>
@@ -28,7 +33,12 @@ class _PaymentTrackingPageState extends ConsumerState<PaymentTrackingPage> {
   @override
   void initState() {
     super.initState();
-    Future.microtask(() => _notifier.search());
+    if (widget.bookingId != null) {
+      _bookingCtrl.text = widget.bookingId.toString();
+    }
+    Future.microtask(
+      () => _notifier.search(bookingId: widget.bookingId?.toString()),
+    );
   }
 
   @override
@@ -53,36 +63,86 @@ class _PaymentTrackingPageState extends ConsumerState<PaymentTrackingPage> {
   }
 
   Future<void> _confirmChange(PaymentRecord r) async {
-    final markingPaid = !r.isPaid;
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(markingPaid ? 'Mark as paid?' : 'Mark as unpaid?'),
-        content: Text('${r.customerName} • RM ${r.amount.toStringAsFixed(2)}'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
+    if (r.isPaid) {
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Mark as unpaid?'),
+          content: Text(
+            '${r.customerName} • RM ${r.amount.toStringAsFixed(2)}',
           ),
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Confirm'),
-          ),
-        ],
-      ),
-    );
-    if (ok != true) return;
-
-    if (markingPaid) {
-      await _notifier.markPaid(r);
-    } else {
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Confirm'),
+            ),
+          ],
+        ),
+      );
+      if (ok != true) return;
       await _notifier.markUnpaid(r);
+    } else {
+      String? selectedPaymentMethod;
+      final paymentMethod = await showDialog<String>(
+        context: context,
+        builder: (ctx) => StatefulBuilder(
+          builder: (context, setDialogState) => AlertDialog(
+            title: const Text('Record payment'),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('${r.customerName} • RM ${r.amount.toStringAsFixed(2)}'),
+                const SizedBox(height: 16),
+                DropdownButtonFormField<String>(
+                  initialValue: selectedPaymentMethod,
+                  isExpanded: true,
+                  decoration: const InputDecoration(
+                    labelText: 'Payment Method',
+                    border: OutlineInputBorder(),
+                  ),
+                  items: const [
+                    DropdownMenuItem(value: 'Cash', child: Text('Cash')),
+                    DropdownMenuItem(
+                      value: 'Online Banking',
+                      child: Text('Online Banking'),
+                    ),
+                    DropdownMenuItem(
+                      value: 'E-Wallet',
+                      child: Text('E-Wallet'),
+                    ),
+                  ],
+                  onChanged: (value) =>
+                      setDialogState(() => selectedPaymentMethod = value),
+                ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('Cancel'),
+              ),
+              FilledButton(
+                onPressed: selectedPaymentMethod == null
+                    ? null
+                    : () => Navigator.pop(ctx, selectedPaymentMethod),
+                child: const Text('Confirm'),
+              ),
+            ],
+          ),
+        ),
+      );
+      if (paymentMethod == null) return;
+      await _notifier.markPaid(r, paymentMethod: paymentMethod);
     }
+
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(markingPaid ? 'Marked as paid' : 'Marked as unpaid'),
-      ),
+      SnackBar(content: Text(r.isPaid ? 'Marked as unpaid' : 'Marked as paid')),
     );
   }
 
@@ -205,19 +265,50 @@ class _PaymentTrackingPageState extends ConsumerState<PaymentTrackingPage> {
 
   Widget _buildPaymentTile(PaymentRecord r) {
     return ListTile(
-      tileColor: (r.isPaid ? Colors.green : Colors.red).withValues(
-        alpha: 0.08,
-      ),
+      tileColor: (r.isPaid ? Colors.green : Colors.red).withValues(alpha: 0.08),
       title: Text(r.customerName),
       subtitle: Text(
         'Booking ${r.bookingId} • ${_fmt(r.serviceDate)} • '
         'RM ${r.amount.toStringAsFixed(2)}',
       ),
-      trailing: Chip(
-        label: Text(r.isPaid ? 'Paid' : 'Unpaid'),
-        avatar: Icon(r.isPaid ? Icons.check_circle : Icons.cancel, size: 18),
+      trailing: ActionChip(
+        label: Text(r.isPaid ? 'Mark as UNPAID' : 'Mark as PAID'),
+        avatar: Icon(r.isPaid ? Icons.cancel : Icons.check_circle, size: 18),
+        backgroundColor: Color(0xFFFBC02D),
+        labelStyle: const TextStyle(
+          color: Colors.black,
+          fontWeight: FontWeight.bold,
+        ),
+        elevation: 4.0,
+        shadowColor: Color(0xFFFBC02D).withValues(alpha: 0.5),
+        side: BorderSide.none, // Removes default grey outline
+        onPressed: () => _confirmChange(r),
       ),
-      onTap: () => _confirmChange(r),
+      onTap: () async {
+        final bookings = await ref.read(bookingProvider.future);
+
+        Booking? booking;
+        for (final item in bookings) {
+          if (item.paymentId == r.paymentId) {
+            booking = item;
+            break;
+          }
+        }
+
+        if (!mounted) return;
+
+        if (booking == null) {
+          ScaffoldMessenger.of(context)
+              .showSnackBar(const SnackBar(content: Text('Booking not found')));
+          return;
+        }
+        await Navigator.push<void>(
+          context,
+          MaterialPageRoute<void>(
+            builder: (_) => BookingDetailsScreen(booking: booking!),
+          ),
+        );
+      },
     );
   }
 }

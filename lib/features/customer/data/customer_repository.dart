@@ -28,6 +28,35 @@ class CustomerRepository {
     return _detailFromRow(row);
   }
 
+  // Add function in customer profile
+  Future<int> add(CustomerDetail customer) async {
+    try {
+      final result = await _client.rpc(
+        'add_customer',
+        params: {
+          'p_name': customer.name,
+          'p_phone': customer.phone,
+          'p_address': customer.address,
+          'p_type': customer.type.code,
+          'p_referral_source': customer.referralSource,
+          'p_service_frequency': customer.serviceFrequency,
+          'p_preferred_day': customer.preferredDay,
+          'p_preferred_time': customer.preferredTime,
+          'p_special_request': customer.specialRequest,
+          'p_default_price': customer.defaultPrice,
+        },
+      );
+
+      return (result as num).toInt();
+    } on PostgrestException catch (e) {
+      // 23505 = unique_violation (duplicate phone number)
+      if (e.code == '23505') {
+        throw const DuplicatePhoneException();
+      }
+      rethrow;
+    }
+  }
+
   /*Save both base fields and type-specific fields, including customer type
     switch between normal and regular. So when database call, the function either 
     execute successfully or rolls back.*/
