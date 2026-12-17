@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+
 import 'core/named_routes/app_routes.dart';
 
 class MyApp extends StatelessWidget {
@@ -25,7 +26,7 @@ class MyApp extends StatelessWidget {
         ),
       ),
       debugShowCheckedModeBanner: false,
-      
+
       initialRoute: AppRoutes.home,
       routes: AppRoutes.routes,
     );

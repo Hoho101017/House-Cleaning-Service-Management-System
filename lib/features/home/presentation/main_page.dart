@@ -15,7 +15,7 @@ class MainPage extends ConsumerWidget {
   static const List<Widget> _pages = [
     HomePage(),
     BookingTimetableScreen(),
-    WorkloadPage(),
+    WorkerWorkloadPage(),
     ExpensesPage(),
   ];
 

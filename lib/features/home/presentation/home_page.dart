@@ -68,6 +68,10 @@ class HomePage extends StatelessWidget {
               Navigator.pushNamed(context, AppRoutes.bookingSchedule);
               break;
 
+            case 'Worker Workload':
+              Navigator.pushNamed(context, AppRoutes.workerWorkload);
+              break;
+
             case 'Payment Tracking':
               Navigator.pushNamed(context, AppRoutes.paymentTracking);
               break;
@@ -200,9 +204,7 @@ class HomePage extends StatelessWidget {
         ),
         centerTitle: false,
         actions: [
-          NotificationBell( 
-            key: const Key('notification_bell'),
-          ),
+          NotificationBell(key: const Key('notification_bell')),
           const SizedBox(width: 8),
         ],
       ),

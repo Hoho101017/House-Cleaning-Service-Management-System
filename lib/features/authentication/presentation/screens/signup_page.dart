@@ -1,141 +1,175 @@
-import 'package:flutter/material.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
-import 'package:housekeeping_management_system/core/named_routes/app_routes.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
-import 'authentication_ui.dart';
+import '../../data/auth.dart';
+import '../../providers/auth_provider.dart';
+import 'auth_ui.dart';
 
-const _minPasswordLength = 6;
+class SignUpPage extends ConsumerStatefulWidget {
+  const SignUpPage({
+    super.key,
+    required this.adminExists,
+    required this.onShowLogin,
+  });
 
-class SignUpPage extends StatefulWidget {
-  const SignUpPage({super.key});
+  // true when an admin account already exists
+  final bool adminExists;
+
+  // Called when the user taps "Log In". AuthGate switches the page.
+  final VoidCallback onShowLogin;
 
   @override
-  State<SignUpPage> createState() => _SignUpPageState();
+  ConsumerState<SignUpPage> createState() => _SignUpPageState();
 }
 
-class _SignUpPageState extends State<SignUpPage> {
+class _SignUpPageState extends ConsumerState<SignUpPage> {
   final _formKey = GlobalKey<FormState>();
-  final _nameController = TextEditingController();
-  final _emailController = TextEditingController();
-  final _passwordController = TextEditingController();
+  final _email = TextEditingController();
+  final _password = TextEditingController();
+  final _confirm = TextEditingController();
 
   bool _isLoading = false;
+  String? _error;
 
   @override
   void dispose() {
-    _nameController.dispose();
-    _emailController.dispose();
-    _passwordController.dispose();
+    _email.dispose();
+    _password.dispose();
+    _confirm.dispose();
     super.dispose();
   }
 
-  //----------User Sign Up with Supabase Authentication--------------
-
   Future<void> _submit() async {
-    if (!_formKey.currentState!.validate()) return;
+    if (_isLoading) return;
+    if (!(_formKey.currentState?.validate() ?? false)) return;
 
-    setState(() => _isLoading = true);
-
+    setState(() {
+      _isLoading = true;
+      _error = null;
+    });
     try {
-      final response = await Supabase.instance.client.auth.signUp(
-        email: _emailController.text.trim(),
-        password: _passwordController.text,
-        data: {'full_name': _nameController.text.trim()},
-      );
+      final result = await ref
+          .read(authRepositoryProvider)
+          .signUpFirstAdmin(email: _email.text, password: _password.text);
       if (!mounted) return;
 
-      if (response.user == null) {
-        _showMessage('Registration could not be completed.', isError: true);
-        return;
+      if (result == SignUpResult.needsEmailConfirmation) {
+        await _showConfirmEmailDialog();
+        if (!mounted) return;
+        // Continue on the Log In page.
+        widget.onShowLogin();
+        ref.invalidate(adminExistsProvider);
       }
-
-      _showMessage('Account created successfully!');
-      _goToLogin();
-    } on AuthException catch (e) {
-      _showMessage('Sign up failed: ${e.message}', isError: true);
-    } catch (_) {
-      _showMessage('Something went wrong. Please try again.', isError: true);
+      // SignUpResult.signedIn: AuthGate shows the dashboard by itself.
+    } on AuthFailure catch (e) {
+      if (mounted) setState(() => _error = e.message);
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
   }
 
-  void _goToLogin() {
-    Navigator.pushReplacementNamed(context, AppRoutes.login);
-  }
-
-  void _showMessage(String message, {bool isError = false}) {
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        backgroundColor: isError ? Colors.red : authNavyBlue,
+  Future<void> _showConfirmEmailDialog() {
+    return showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: const BorderSide(color: authGold, width: 2),
+        ),
+        title: const Text(
+          'Check your email',
+          style: TextStyle(fontWeight: FontWeight.bold, color: authNavyBlue),
+        ),
+        content: Text(
+          'We sent a confirmation link to ${_email.text.trim()}. '
+          'Confirm your email, then log in.',
+          style: const TextStyle(color: authNavyBlue),
+        ),
+        actions: [
+          OutlinedButton(
+            style: OutlinedButton.styleFrom(
+              foregroundColor: authNavyBlue,
+              side: const BorderSide(color: authGold, width: 2),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ),
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text(
+              'Go to Log In',
+              style: TextStyle(fontWeight: FontWeight.bold),
+            ),
+          ),
+        ],
       ),
     );
   }
 
-  //---------------------------- Validation Functions ----------------------------
-
-  String? _validateName(String? value) {
-    if (value == null || value.trim().isEmpty) {
-      return 'Please enter your full name';
-    }
-    return null;
-  }
-
-  String? _validatePassword(String? value) {
-    if (value == null || value.isEmpty) return 'Please enter your password';
-    if (value.length < _minPasswordLength) {
-      return 'Password must be at least $_minPasswordLength characters';
-    }
-    return null;
-  }
-
-  //---------------------------- Build Method ----------------------------
-
   @override
   Widget build(BuildContext context) {
     return AuthScaffold(
-      title: 'Create Your Account',
-      header: const AuthHeader(
-        icon: Icons.person_add_alt_1,
-        title: 'Create Account',
-        subtitle: 'Register to get started',
+      title: 'Housekeeping Management',
+      header: AuthHeader(
+        icon: Icons.person_add_alt_1_rounded,
+        title: widget.adminExists ? 'Create an account' : 'First-time setup',
+        subtitle: widget.adminExists
+            ? 'Sign up with your email and a password.'
+            : 'This account will be the administrator.',
       ),
       card: AuthCard(
         formKey: _formKey,
-        title: 'Personal Information',
+        title: widget.adminExists ? 'Sign Up' : 'Create Admin Account',
         children: [
-          AuthTextField(
-            controller: _nameController,
-            label: 'Full Name',
-            icon: Icons.person_outline,
-            validator: _validateName,
+          AuthNotice(
+            message: widget.adminExists
+                ? 'An admin account already exists. A new account can only '
+                      'open the dashboard after an admin approves it.'
+                : 'No admin account exists yet. This first account will be '
+                      'the administrator.',
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 16),
+          if (_error != null) ...[
+            AuthNotice(message: _error!, isError: true),
+            const SizedBox(height: 16),
+          ],
           AuthTextField(
-            controller: _emailController,
-            label: 'Email Address',
+            controller: _email,
+            label: 'Email',
             icon: Icons.email_outlined,
             keyboardType: TextInputType.emailAddress,
+            textInputAction: TextInputAction.next,
+            autofillHints: const [AutofillHints.email],
             validator: validateEmail,
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 16),
           AuthPasswordField(
-            controller: _passwordController,
-            validator: _validatePassword,
+            controller: _password,
+            validator: validateNewPassword,
+            textInputAction: TextInputAction.next,
+            autofillHints: const [AutofillHints.newPassword],
           ),
-          const SizedBox(height: 28),
+          const SizedBox(height: 16),
+          AuthPasswordField(
+            controller: _confirm,
+            label: 'Confirm password',
+            validator: (value) =>
+                validateConfirmPassword(value, _password.text),
+            textInputAction: TextInputAction.done,
+            onFieldSubmitted: (_) => _submit(),
+          ),
+          const SizedBox(height: 24),
           AuthSubmitButton(
-            label: 'CREATE ACCOUNT',
+            label: 'Create Account',
             isLoading: _isLoading,
             onPressed: _submit,
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 12),
           AuthSwitchLink(
             prompt: 'Already have an account?',
-            actionLabel: 'Login',
-            onPressed: _goToLogin,
+            actionLabel: 'Log In',
+            onPressed: widget.onShowLogin,
           ),
         ],
       ),
