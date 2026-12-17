@@ -119,7 +119,7 @@ class _CustomerProfilePageState extends ConsumerState<CustomerProfilePage> {
                 loading: () => const Center(
                   child: CircularProgressIndicator(color: _primaryIndigo),
                 ),
-                error: (_, __) => LoadErrorView(
+                error: (_, _) => LoadErrorView(
                   message: 'Could not load customers.',
                   onRetry: _refresh,
                 ),
@@ -132,7 +132,7 @@ class _CustomerProfilePageState extends ConsumerState<CustomerProfilePage> {
                           physics: const AlwaysScrollableScrollPhysics(),
                           padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
                           itemCount: items.length,
-                          separatorBuilder: (_, __) =>
+                          separatorBuilder: (_, _) =>
                               const SizedBox(height: 12),
                           itemBuilder: (context, index) => CustomerCard(
                             customer: items[index],

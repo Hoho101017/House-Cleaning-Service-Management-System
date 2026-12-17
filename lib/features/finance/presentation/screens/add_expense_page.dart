@@ -46,6 +46,8 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
   final _amountCtrl = TextEditingController();
   final _receiptNoCtrl = TextEditingController();
   final _picker = ImagePicker();
+  // Controller for custom expense description.
+  final _descriptionCtrl = TextEditingController();
 
   ExpenseType? _type;
   DateTime? _date;
@@ -83,11 +85,13 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
 
   @override
   void dispose() {
+    // Dispose all text controllers to release resources.
     _amountCtrl.dispose();
     _receiptNoCtrl.dispose();
+    _descriptionCtrl.dispose();
+
     super.dispose();
   }
-
   // ------------------------------------------------------------------
   // Receipt picking (camera / gallery)
   // ------------------------------------------------------------------
@@ -147,11 +151,11 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
   }
 
   void _removeReceipt() => setState(() {
-        _receipt = null;
-        _ocrText = null;
-        _scanMessage = null;
-        _scanFailed = false;
-      });
+    _receipt = null;
+    _ocrText = null;
+    _scanMessage = null;
+    _scanFailed = false;
+  });
 
   // ------------------------------------------------------------------
   // AI scan: OCR -> AI -> fill the form  (FR-AI-01 steps 3-6)
@@ -179,7 +183,7 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
 
       // 4-5) AI / parser
       final result =
-          await ref.read(receiptAiServiceProvider).extract(_ocrText!);
+      await ref.read(receiptAiServiceProvider).extract(_ocrText!);
 
       if (!mounted) return;
       _applyExtraction(result);
@@ -187,14 +191,14 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
       if (!mounted) return;
       setState(() {
         _scanMessage =
-            'This receipt could not be processed. Try a clearer, well-lit photo, or enter the details manually.';
+        'This receipt could not be processed. Try a clearer, well-lit photo, or enter the details manually.';
         _scanFailed = true;
       });
     } on ReceiptAiUnavailableException {
       if (!mounted) return;
       setState(() {
         _scanMessage =
-            'The AI service is unavailable right now. You can retry, or enter the expense manually.';
+        'The AI service is unavailable right now. You can retry, or enter the expense manually.';
         _scanFailed = true;
       });
     } catch (_) {
@@ -229,24 +233,24 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
   }
 
   Future<bool?> _askConsent() => showDialog<bool>(
-        context: context,
-        builder: (_) => AlertDialog(
-          title: const Text('Send receipt text to AI?'),
-          content: const Text(
-            'The text read from this receipt will be sent securely to an AI service to find the amount, date and expense type. The image itself is not sent.',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text('Cancel'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: const Text('Continue'),
-            ),
-          ],
+    context: context,
+    builder: (_) => AlertDialog(
+      title: const Text('Send receipt text to AI?'),
+      content: const Text(
+        'The text read from this receipt will be sent securely to an AI service to find the amount, date and expense type. The image itself is not sent.',
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context, false),
+          child: const Text('Cancel'),
         ),
-      );
+        FilledButton(
+          onPressed: () => Navigator.pop(context, true),
+          child: const Text('Continue'),
+        ),
+      ],
+    ),
+  );
 
   // ------------------------------------------------------------------
   // Save (FR-13 steps 4-5)
@@ -295,7 +299,12 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            // Show the expense details before saving.
             Text('Type: ${_type!.label}'),
+
+            if (_type == ExpenseType.others)
+              Text('Description: ${_descriptionCtrl.text.trim()}'),
+
             Text('Date: ${DateFormat('d MMM yyyy').format(_date!)}'),
             Text('Amount: RM ${_amount!.toStringAsFixed(2)}'),
             if (_receipt != null) const Text('Receipt image: attached'),
@@ -317,16 +326,23 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
 
     setState(() => _saving = true);
     try {
+      // Save the expense to Supabase.
       await ref.read(expenseRepositoryProvider).add(
-            type: _type!,
-            amount: _amount!,
-            date: _date!,
-            // If the admin scanned but then typed over everything it is still
-            // an AI-assisted record; keep it simple: follow the chosen flow.
-            method: _isAi && _filledByAi ? EntryMethod.aiScan : EntryMethod.manual,
-            receiptNumber: _receiptNoCtrl.text,
-            receipt: _receipt,
-          );
+        type: _type!,
+        amount: _amount!,
+        date: _date!,
+        method: _isAi && _filledByAi
+            ? EntryMethod.aiScan
+            : EntryMethod.manual,
+
+        // Pass description only when Others is selected.
+        description: _type == ExpenseType.others
+            ? _descriptionCtrl.text.trim()
+            : null,
+
+        receiptNumber: _receiptNoCtrl.text,
+        receipt: _receipt,
+      );
       if (!mounted) return;
       if (widget.embedded) {
         widget.onSaved?.call();
@@ -366,10 +382,10 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
       appBar: widget.embedded
           ? null
           : AppBar(
-              title: Text(_isAi ? 'AI Receipt Scan' : 'Manual Expense'),
-              backgroundColor: _indigo,
-              foregroundColor: Colors.white,
-            ),
+        title: Text(_isAi ? 'AI Receipt Scan' : 'Manual Expense'),
+        backgroundColor: _indigo,
+        foregroundColor: Colors.white,
+      ),
       body: AbsorbPointer(
         absorbing: busy,
         child: Form(
@@ -391,16 +407,104 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
                       avatar: Icon(t.icon, size: 18),
                       label: Text(t.label),
                       selected: _type == t,
+
+                      // Update the selected expense category.
                       onSelected: (_) => setState(() {
                         _type = t;
                         _typeError = false;
+
+                        // Clear the description when changing away from Others.
+                        if (t != ExpenseType.others) {
+                          _descriptionCtrl.clear();
+                        }
                       }),
                     ),
+
                 ],
               ),
               if (_typeError) _errorText('Please select an expense type'),
               const SizedBox(height: 20),
+              // Show the editable description field only when Others is selected.
+              if (_type == ExpenseType.others) ...[
+                const SizedBox(height: 12),
 
+                _label('Specify Expense *'),
+
+                // Common descriptions suggested for other business expenses.
+                Autocomplete<String>(
+                  initialValue: TextEditingValue(
+                    text: _descriptionCtrl.text,
+                  ),
+
+                  // Show all suggestions when empty; filter while typing.
+                  optionsBuilder: (TextEditingValue value) {
+                    const suggestions = [
+                      'Marketing & Advertising',
+                      'Insurance',
+                      'Licenses & Permits',
+                      'Uniform & PPE',
+                      'Training & Recruitment',
+                      'Bank Charges',
+                      'Professional Fees',
+                      'Software & Subscriptions',
+                      'Postage & Delivery',
+                      'Miscellaneous',
+                    ];
+
+                    if (value.text.isEmpty) {
+                      return suggestions;
+                    }
+
+                    return suggestions.where(
+                          (item) => item.toLowerCase().contains(
+                        value.text.toLowerCase(),
+                      ),
+                    );
+                  },
+
+                  // Copy the selected suggestion into the description controller.
+                  onSelected: (selection) {
+                    _descriptionCtrl.text = selection;
+                  },
+
+                  // Keep the field editable so employees can enter custom descriptions.
+                  fieldViewBuilder: (
+                      context,
+                      textEditingController,
+                      focusNode,
+                      onFieldSubmitted,
+                      ) {
+                    return TextFormField(
+                      controller: textEditingController,
+                      focusNode: focusNode,
+                      textCapitalization: TextCapitalization.sentences,
+                      maxLength: 100,
+
+                      // Keep the controller used by the Repository in sync.
+                      onChanged: (value) {
+                        _descriptionCtrl.text = value;
+                      },
+
+                      // Description is required only for Others.
+                      validator: (value) {
+                        if (value == null || value.trim().isEmpty) {
+                          return 'Please specify the expense';
+                        }
+                        return null;
+                      },
+
+                      decoration: _decoration(
+                        icon: Icons.edit_note_rounded,
+                      ).copyWith(
+                        hintText: 'Select or enter expense description',
+                        counterText: '',
+                      ),
+                    );
+                  },
+                ),
+
+                const SizedBox(height: 20),
+              ],
               _label('Date *'),
               InkWell(
                 onTap: _pickDate,
@@ -425,7 +529,7 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
               TextFormField(
                 controller: _amountCtrl,
                 keyboardType:
-                    const TextInputType.numberWithOptions(decimal: true),
+                const TextInputType.numberWithOptions(decimal: true),
                 inputFormatters: [
                   FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
                 ],
@@ -459,17 +563,17 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
                   ),
                   child: _saving
                       ? const SizedBox(
-                          width: 22,
-                          height: 22,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2.5,
-                            color: Colors.white,
-                          ),
-                        )
+                    width: 22,
+                    height: 22,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2.5,
+                      color: Colors.white,
+                    ),
+                  )
                       : const Text(
-                          'SAVE EXPENSE',
-                          style: TextStyle(fontWeight: FontWeight.bold),
-                        ),
+                    'SAVE EXPENSE',
+                    style: TextStyle(fontWeight: FontWeight.bold),
+                  ),
                 ),
               ),
             ],
@@ -600,26 +704,26 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
   }
 
   Widget _label(String text) => Padding(
-        padding: const EdgeInsets.only(bottom: 8),
-        child: Text(
-          text,
-          style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
-        ),
-      );
+    padding: const EdgeInsets.only(bottom: 8),
+    child: Text(
+      text,
+      style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+    ),
+  );
 
   Widget _errorText(String text) => Padding(
-        padding: const EdgeInsets.only(top: 6, left: 4),
-        child: Text(
-          text,
-          style: TextStyle(color: Colors.red.shade700, fontSize: 12),
-        ),
-      );
+    padding: const EdgeInsets.only(top: 6, left: 4),
+    child: Text(
+      text,
+      style: TextStyle(color: Colors.red.shade700, fontSize: 12),
+    ),
+  );
 
   InputDecoration _decoration({required IconData icon, bool hasError = false}) {
     OutlineInputBorder border(Color c) => OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: c),
-        );
+      borderRadius: BorderRadius.circular(12),
+      borderSide: BorderSide(color: c),
+    );
     return InputDecoration(
       prefixIcon: Icon(icon, color: _indigo),
       filled: true,

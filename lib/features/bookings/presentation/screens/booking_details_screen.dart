@@ -57,7 +57,6 @@ class _BookingDetailsScreenState
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
-          // Booking ID Card
           Container(
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
@@ -67,27 +66,6 @@ class _BookingDetailsScreenState
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'BOOKING ID',
-                  style: TextStyle(
-                    color: Colors.white70,
-                    fontSize: 12,
-                  ),
-                ),
-
-                const SizedBox(height: 5),
-
-                Text(
-                  '#${booking.bookingId}',
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 24,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-
-                const SizedBox(height: 12),
-
                 Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 12,
@@ -370,7 +348,7 @@ class _BookingDetailsScreenState
   // Assign or change worker
   Future<void> _changeWorker() async {
     try {
-      // Step 1: Retrieve all workers.
+      // Retrieve all workers
       final repository = ref.read(bookingRepositoryProvider);
 
       if (!mounted) return;
@@ -384,7 +362,7 @@ class _BookingDetailsScreenState
 
       final allWorkers = await repository.getWorkers();
 
-      // Step 2: Filter workers based on availability.
+      // Filter workers based on availability
       final List<Map<String, dynamic>> availableWorkers = [];
 
       for (final worker in allWorkers) {
@@ -407,7 +385,7 @@ class _BookingDetailsScreenState
 
       if (!mounted) return;
 
-      // Step 3: Check whether any workers are available.
+      // Check whether any workers are available
       if (availableWorkers.isEmpty) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
@@ -419,21 +397,20 @@ class _BookingDetailsScreenState
         return;
       }
 
-      // Step 4: Set the currently assigned worker as default.
+      // Set the currently assigned worker as default
       int? selectedWorker = widget.booking.workerId;
 
-      // If the existing worker is no longer available,
-      // clear the selection.
+      /* If the existing worker is no longer available,
+         clear the selection */
       if (selectedWorker != null &&
           !availableWorkers.any(
-                (worker) =>
-            (worker['Worker_ID'] as num).toInt() ==
+                (worker) => (worker['Worker_ID'] as num).toInt() ==
                 selectedWorker,
           )) {
         selectedWorker = null;
       }
 
-      // Step 5: Display only available workers.
+      // Display only available workers
       final chosenWorker = await showDialog<int>(
         context: context,
         builder: (dialogContext) {
@@ -493,19 +470,18 @@ class _BookingDetailsScreenState
         },
       );
 
-      // Step 6: If cancelled, do nothing.
+      // If cancelled, do nothing
       if (chosenWorker == null) return;
 
-      // No change in worker.
+      // No change in worker
       if (chosenWorker == widget.booking.workerId) return;
 
-      // Step 7: Calculate assignment hours.
-      final assignmentHours =
-      repository.calculateAssignmentHours(
+      // Calculate assignment hours
+      final assignmentHours = repository.calculateAssignmentHours(
         widget.booking.serviceTime,
       );
 
-      // Step 8: Assign the selected worker.
+      // Assign the selected worker
       await repository.assignWorker(
         bookingId: widget.booking.bookingId,
         workerId: chosenWorker,
@@ -514,7 +490,7 @@ class _BookingDetailsScreenState
         assignmentHours: assignmentHours,
       );
 
-      // Step 9: Refresh booking and worker data.
+      // Refresh booking and worker data
       ref.invalidate(bookingProvider);
       ref.invalidate(workerProvider);
 

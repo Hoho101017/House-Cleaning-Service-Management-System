@@ -10,7 +10,7 @@ import '../../data/booking.dart';
 import '../../providers/booking_provider.dart';
 import '../widgets/booking_card.dart';
 import 'booking_details_screen.dart';
-import 'auto_scheduling_screen.dart';
+import '../../../customer/presentation/screens/customer_detail.dart';
 import 'create_booking_screen.dart';
 
 class BookingTimetableScreen extends ConsumerStatefulWidget {
@@ -29,8 +29,7 @@ class _BookingTimetableScreenState
   static const Color lightIndigo = Color(0xFFE8EAF6);
 
   bool isDownloading = false;
-  final ScreenshotController _screenshotController =
-  ScreenshotController();
+  final ScreenshotController _screenshotController = ScreenshotController();
 
   DateTime selectedDate = DateTime.now();
   bool showWeekly = false;
@@ -50,7 +49,6 @@ class _BookingTimetableScreenState
           style: TextStyle(fontWeight: FontWeight.bold),
         ),
         actions: [
-
           //button for auto scheduling regular booking feature
           IconButton(
             icon: const Icon(Icons.person_add_alt_rounded),
@@ -64,7 +62,6 @@ class _BookingTimetableScreenState
             tooltip: 'Refresh',
             onPressed: () => ref.invalidate(bookingProvider),
           ),
-
         ],
       ),
 
@@ -83,13 +80,13 @@ class _BookingTimetableScreenState
                   : () => _downloadWeeklySchedule(bookings),
               child: isDownloading
                   ? const SizedBox(
-                width: 24,
-                height: 24,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  color: primaryIndigo,
-                ),
-              )
+                      width: 24,
+                      height: 24,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: primaryIndigo,
+                      ),
+                    )
                   : const Icon(Icons.download),
             );
           }
@@ -158,10 +155,7 @@ class _BookingTimetableScreenState
           borderRadius: BorderRadius.circular(14),
         ),
         child: Row(
-          children: [
-            _viewButton('Daily', false),
-            _viewButton('Weekly', true),
-          ],
+          children: [_viewButton('Daily', false), _viewButton('Weekly', true)],
         ),
       ),
     );
@@ -192,10 +186,10 @@ class _BookingTimetableScreenState
     );
   }
 
-
   Widget _buildDateHeader() {
     final today = DateTime.now();
-    final isToday = selectedDate.year == today.year &&
+    final isToday =
+        selectedDate.year == today.year &&
         selectedDate.month == today.month &&
         selectedDate.day == today.day;
 
@@ -262,12 +256,11 @@ class _BookingTimetableScreenState
     );
   }
 
-
   Widget _buildDailyView(List<Booking> bookings) {
     //display saved bookings in the correct day
-    final dailyBookings = bookings.where((booking) =>
-        _sameDay(booking.serviceDate, selectedDate)).toList();
-
+    final dailyBookings = bookings
+        .where((booking) => _sameDay(booking.serviceDate, selectedDate))
+        .toList();
 
     return RefreshIndicator(
       onRefresh: () async => ref.invalidate(bookingProvider),
@@ -300,13 +293,9 @@ class _BookingTimetableScreenState
         ],
       ),
     );
-
   }
 
-  Widget _buildSessionSection(
-      String title,
-      List<Booking> bookings,
-      ) {
+  Widget _buildSessionSection(String title, List<Booking> bookings) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -339,10 +328,12 @@ class _BookingTimetableScreenState
             ),
           )
         else
-          ...bookings.map((booking) => BookingCard(
-            booking: booking,
-            onTap: () => _openDetails(booking),
-          )),
+          ...bookings.map(
+            (booking) => BookingCard(
+              booking: booking,
+              onTap: () => _openDetails(booking),
+            ),
+          ),
       ],
     );
   }
@@ -406,10 +397,7 @@ class _BookingTimetableScreenState
 
     return Container(
       width: exportMode ? 180 : 190,
-      margin: EdgeInsets.only(
-        right: exportMode ? 10 : 10,
-        bottom: 12,
-      ),
+      margin: EdgeInsets.only(right: exportMode ? 10 : 10, bottom: 12),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(14),
@@ -419,7 +407,7 @@ class _BookingTimetableScreenState
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.04),
+            color: Colors.black.withValues(alpha: 0.04),
             blurRadius: 5,
             offset: const Offset(0, 2),
           ),
@@ -454,7 +442,7 @@ class _BookingTimetableScreenState
                     Text(
                       //both day and month always contain two digits
                       '${date.day.toString().padLeft(2, '0')}/'
-                          '${date.month.toString().padLeft(2, '0')}',
+                      '${date.month.toString().padLeft(2, '0')}',
                       style: const TextStyle(
                         color: Colors.white70,
                         fontSize: 12,
@@ -488,12 +476,11 @@ class _BookingTimetableScreenState
           ),
 
           // Morning session: six booking slots one session
-          _buildSessionLabel(
-            title: 'MORNING'
-          ),
+          _buildSessionLabel(title: 'MORNING'),
           ...List.generate(6, (index) {
-            final booking =
-            index < morningBookings.length ? morningBookings[index] : null;
+            final booking = index < morningBookings.length
+                ? morningBookings[index]
+                : null;
 
             return _buildWeeklySlot(
               booking: booking,
@@ -523,9 +510,7 @@ class _BookingTimetableScreenState
           ),
 
           // Afternoon session: six booking slots
-          _buildSessionLabel(
-            title: 'AFTERNOON'
-          ),
+          _buildSessionLabel(title: 'AFTERNOON'),
           ...List.generate(6, (index) {
             final booking = index < afternoonBookings.length
                 ? afternoonBookings[index]
@@ -545,12 +530,9 @@ class _BookingTimetableScreenState
               padding: const EdgeInsets.fromLTRB(8, 0, 8, 10),
               child: Text(
                 'More than 6 bookings in a session. '
-                    'View the daily schedule for the remaining bookings.',
+                'View the daily schedule for the remaining bookings.',
                 textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: Colors.orange.shade800,
-                  fontSize: 10,
-                ),
+                style: TextStyle(color: Colors.orange.shade800, fontSize: 10),
               ),
             ),
         ],
@@ -558,9 +540,7 @@ class _BookingTimetableScreenState
     );
   }
 
-  Widget _buildSessionLabel({
-    required String title
-  }) {
+  Widget _buildSessionLabel({required String title}) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(9, 10, 9, 7),
       child: Column(
@@ -602,10 +582,7 @@ class _BookingTimetableScreenState
               _openDetails(booking);
             } else {
               // Empty slot: create booking with selected date and session.
-              _openCreateBooking(
-                date: date,
-                session: session,
-              );
+              _openCreateBooking(date: date, session: session);
             }
           },
           child: Container(
@@ -621,182 +598,163 @@ class _BookingTimetableScreenState
             ),
             child: hasBooking
                 ? Row(
-              children: [
-                Container(
-                  width: 3,
-                  height: double.infinity,
-                  decoration: BoxDecoration(
-                    //if unpaid, show the box colour in yellow
-                    color: booking.paymentStatus == 'Unpaid'
-                        ? secondaryYellow
-                        : primaryIndigo,
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                ),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        booking.customerName,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: primaryIndigo,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 11,
+                      Container(
+                        width: 3,
+                        height: double.infinity,
+                        decoration: BoxDecoration(
+                          //if unpaid, show the box colour in yellow
+                          color: booking.paymentStatus == 'Unpaid'
+                              ? secondaryYellow
+                              : primaryIndigo,
+                          borderRadius: BorderRadius.circular(4),
                         ),
                       ),
-                      const SizedBox(height: 3),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              booking.customerName,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: primaryIndigo,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 11,
+                              ),
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              booking.workerName ?? 'No worker assigned',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: Colors.grey.shade700,
+                                fontSize: 9,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+
+                      //in the screenshot, no icon chevron_right
+                      if (!exportMode)
+                        const Icon(
+                          Icons.chevron_right,
+                          size: 16,
+                          color: primaryIndigo,
+                        ),
+                    ],
+                  )
+                : exportMode
+                ? const SizedBox.shrink() //displayed only in export mode
+                : Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        Icons.add_circle_outline,
+                        size: 15,
+                        color: Colors.grey.shade500,
+                      ),
+                      const SizedBox(width: 5),
                       Text(
-                        booking.workerName ?? 'No worker assigned',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                        'Available',
                         style: TextStyle(
-                          color: Colors.grey.shade700,
-                          fontSize: 9,
+                          color: Colors.grey.shade600,
+                          fontSize: 10,
                         ),
                       ),
                     ],
                   ),
-                ),
-
-                //in the screenshot, no icon chevron_right
-                if (!exportMode)
-                  const Icon(
-                    Icons.chevron_right,
-                    size: 16,
-                    color: primaryIndigo,
-                  ),
-              ],
-            )
-                : exportMode
-                ? const SizedBox.shrink()  //displayed only in export mode
-                : Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(
-                  Icons.add_circle_outline,
-                  size: 15,
-                  color: Colors.grey.shade500,
-                ),
-                const SizedBox(width: 5),
-                Text(
-                  'Available',
-                  style: TextStyle(
-                    color: Colors.grey.shade600,
-                    fontSize: 10,
-                  ),
-                ),
-              ],
-            ),
           ),
         ),
       ),
     );
   }
 
-  Widget _buildExportWeeklySchedule(
-      List<Booking> bookings,
-      DateTime start,
-      ) {
+  Widget _buildExportWeeklySchedule(List<Booking> bookings, DateTime start) {
     return SizedBox(
-        width: 1200,
-        child: Container(
-          padding: const EdgeInsets.all(20),
-          color: backgroundColor,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-          // Image heading
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(16),
-            decoration: const BoxDecoration(
-              color: primaryIndigo,
-              borderRadius: BorderRadius.vertical(
-                top: Radius.circular(12),
+      width: 1200,
+      child: Container(
+        padding: const EdgeInsets.all(20),
+        color: backgroundColor,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // Image heading
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(16),
+              decoration: const BoxDecoration(
+                color: primaryIndigo,
+                borderRadius: BorderRadius.vertical(top: Radius.circular(12)),
+              ),
+              child: Column(
+                children: [
+                  const Text(
+                    'WEEKLY HOUSEKEEPING SCHEDULE',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 22,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    '${_formatDate(start)} - '
+                    '${_formatDate(start.add(const Duration(days: 5)))}',
+                    style: const TextStyle(color: Colors.white70, fontSize: 14),
+                  ),
+                ],
               ),
             ),
-            child: Column(
-              children: [
-                const Text(
-                  'WEEKLY HOUSEKEEPING SCHEDULE',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 22,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  '${_formatDate(start)} - '
-                      '${_formatDate(start.add(const Duration(days: 5)))}',
-                  style: const TextStyle(
-                    color: Colors.white70,
-                    fontSize: 14,
-                  ),
-                ),
-              ],
+
+            const SizedBox(height: 12),
+
+            // Monday to Saturday
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: List.generate(6, (index) {
+                final date = start.add(Duration(days: index));
+
+                final dayBookings = bookings
+                    .where((booking) => _sameDay(booking.serviceDate, date))
+                    .toList();
+
+                final morningBookings = dayBookings.where((booking) {
+                  final startHour = int.tryParse(
+                    booking.serviceTime.split('-')[0].split(':')[0],
+                  );
+
+                  return startHour != null && startHour >= 7 && startHour < 13;
+                }).toList();
+
+                final afternoonBookings = dayBookings.where((booking) {
+                  final startHour = int.tryParse(
+                    booking.serviceTime.split('-')[0].split(':')[0],
+                  );
+
+                  return startHour != null && startHour >= 13 && startHour < 19;
+                }).toList();
+
+                return _buildWeekDayColumn(
+                  date: date,
+                  morningBookings: morningBookings,
+                  afternoonBookings: afternoonBookings,
+                  exportMode: true,
+                );
+              }),
             ),
-          ),
-
-          const SizedBox(height: 12),
-
-          // Monday to Saturday
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: List.generate(6, (index) {
-              final date = start.add(Duration(days: index));
-
-              final dayBookings = bookings
-                  .where((booking) =>
-                  _sameDay(booking.serviceDate, date))
-                  .toList();
-
-              final morningBookings =
-              dayBookings.where((booking) {
-                final startHour = int.tryParse(
-                  booking.serviceTime
-                      .split('-')[0]
-                      .split(':')[0],
-                );
-
-                return startHour != null &&
-                    startHour >= 7 &&
-                    startHour < 13;
-              }).toList();
-
-              final afternoonBookings =
-              dayBookings.where((booking) {
-                final startHour = int.tryParse(
-                  booking.serviceTime
-                      .split('-')[0]
-                      .split(':')[0],
-                );
-
-                return startHour != null &&
-                    startHour >= 13 &&
-                    startHour < 19;
-              }).toList();
-
-              return _buildWeekDayColumn(
-                date: date,
-                morningBookings: morningBookings,
-                afternoonBookings: afternoonBookings,
-                exportMode: true,
-              );
-            }),
-          ),
-        ],
-      ), ),
+          ],
+        ),
+      ),
     );
   }
 
-  Future<void> _downloadWeeklySchedule(
-      List<Booking> bookings) async {
+  Future<void> _downloadWeeklySchedule(List<Booking> bookings) async {
     setState(() {
       isDownloading = true;
     });
@@ -805,18 +763,14 @@ class _BookingTimetableScreenState
       final start = _startOfWeek(selectedDate);
 
       // Generate the complete weekly timetable image
-      final imageBytes =
-      await _screenshotController.captureFromLongWidget(
+      final imageBytes = await _screenshotController.captureFromLongWidget(
         InheritedTheme.captureAll(
           context,
           MediaQuery(
             data: MediaQuery.of(context),
             child: Material(
               color: Colors.white,
-              child: _buildExportWeeklySchedule(
-                bookings,
-                start,
-              ),
+              child: _buildExportWeeklySchedule(bookings, start),
             ),
           ),
         ),
@@ -840,9 +794,7 @@ class _BookingTimetableScreenState
 
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text(
-            'Weekly schedule saved to your Gallery!',
-          ),
+          content: Text('Weekly schedule saved to your Gallery!'),
           backgroundColor: Colors.green,
         ),
       );
@@ -851,9 +803,7 @@ class _BookingTimetableScreenState
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(
-            'Unable to save image: ${error.type.message}',
-          ),
+          content: Text('Unable to save image: ${error.type.message}'),
           backgroundColor: Colors.red,
         ),
       );
@@ -877,7 +827,6 @@ class _BookingTimetableScreenState
 
   Future<void> _selectCustomerForAutoScheduling() async {
     try {
-
       // Get all regular customers from Supabase through Riverpod.
       final regularCustomers = await ref.read(regularCustomerProvider.future);
 
@@ -904,20 +853,14 @@ class _BookingTimetableScreenState
                 children: [
                   const Text(
                     'Select a regular customer to activate automatic booking scheduling.',
-                    style: TextStyle(
-                      fontSize: 14,
-                      color: Colors.grey,
-                    ),
+                    style: TextStyle(fontSize: 14, color: Colors.grey),
                   ),
 
                   const SizedBox(height: 16),
 
                   const Text(
                     'Select Customer',
-                    style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 16,
-                    ),
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
                   ),
 
                   const SizedBox(height: 8),
@@ -925,30 +868,34 @@ class _BookingTimetableScreenState
                   Expanded(
                     child: regularCustomers.isEmpty
                         ? const Center(
-                      child: Text('No regular customers found.'),
-                    )
-                    : ListView.builder(
-                      itemCount: regularCustomers.length,
-                      itemBuilder: (context, index) {
-                        final regularCustomer = regularCustomers[index];
-                        final customerDetails = regularCustomer['Customer'] as Map<String, dynamic>?;
+                            child: Text('No regular customers found.'),
+                          )
+                        : ListView.builder(
+                            itemCount: regularCustomers.length,
+                            itemBuilder: (context, index) {
+                              final regularCustomer = regularCustomers[index];
+                              final customerDetails =
+                                  regularCustomer['Customer']
+                                      as Map<String, dynamic>?;
 
-                        return ListTile(
-                          leading: const CircleAvatar(
-                            child: Icon(Icons.person),
+                              return ListTile(
+                                leading: const CircleAvatar(
+                                  child: Icon(Icons.person),
+                                ),
+                                title: Text(
+                                  customerDetails?['Customer_Name']
+                                          ?.toString() ??
+                                      'Unknown',
+                                ),
+                                subtitle: Text(
+                                  'Customer ID: ${regularCustomer['Customer_ID']}',
+                                ),
+                                onTap: () {
+                                  Navigator.pop(context, regularCustomer);
+                                },
+                              );
+                            },
                           ),
-                          title: Text(
-                            customerDetails?['Customer_Name']?.toString() ?? 'Unknown',
-                          ),
-                          subtitle: Text(
-                            'Customer ID: ${regularCustomer['Customer_ID']}',
-                          ),
-                          onTap: () {
-                            Navigator.pop(context, regularCustomer);
-                          },
-                        );
-                      },
-                    ),
                   ),
                 ],
               ),
@@ -970,24 +917,21 @@ class _BookingTimetableScreenState
       Navigator.push(
         context,
         MaterialPageRoute(
-          builder: (context) => AutoSchedulingScreen(
-            customerId: int.parse(selectedCustomer['Customer_ID'].toString(),
+          builder: (context) => CustomerProfileDetailsPage(
+            customerId: int.parse(selectedCustomer['Customer_ID'].toString()),
           ),
         ),
-      ),);
+      );
     } catch (e) {
       if (!mounted) return;
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Error selecting customer: $e')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Error selecting customer: $e')));
     }
   }
 
-  Future<void> _openCreateBooking({
-    DateTime? date,
-    String? session,
-  }) async {
+  Future<void> _openCreateBooking({DateTime? date, String? session}) async {
     final result = await Navigator.push<bool>(
       context,
       MaterialPageRoute<bool>(
@@ -1032,14 +976,14 @@ class _BookingTimetableScreenState
   //For weekly view, it always starts from the date of Monday
   void _previousDate() {
     setState(() {
-      selectedDate = selectedDate.add( Duration(days: showWeekly ? -7 : -1),);
+      selectedDate = selectedDate.add(Duration(days: showWeekly ? -7 : -1));
     });
   }
 
   //For weekly view, it always starts from the date of Monday
   void _nextDate() {
     setState(() {
-      selectedDate = selectedDate.add(Duration(days: showWeekly ? 7 : 1),);
+      selectedDate = selectedDate.add(Duration(days: showWeekly ? 7 : 1));
     });
   }
 
@@ -1065,8 +1009,13 @@ class _BookingTimetableScreenState
 
   String _weekday(DateTime date) {
     const days = [
-      'Monday', 'Tuesday', 'Wednesday', 'Thursday',
-      'Friday', 'Saturday', 'Sunday',
+      'Monday',
+      'Tuesday',
+      'Wednesday',
+      'Thursday',
+      'Friday',
+      'Saturday',
+      'Sunday',
     ];
     return days[date.weekday - 1]; //minus 1 because list index starts from 0
   }

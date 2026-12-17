@@ -14,24 +14,47 @@ const CORS = {
     "authorization, x-client-info, apikey, content-type",
 };
 
+// Match the current Supabase Expense Enum exactly.
 const TYPES = [
-  "salary",
-  "petrol",
-  "rental",
-  "water_bill",
-  "electricity_bill",
-  "transportation_fee",
-  "team_building",
+  "Petrol",
+  "Transportation",
+  "Rental",
+  "Utilities",
+  "Staff Welfare",
+  "Maintenance & Repair",
+  "Office Expenses",
+  "Others",
 ];
 
-const SYSTEM_PROMPT = `You extract data from OCR text of a Malaysian business receipt.
-Reply with ONE JSON object only, with exactly these keys:
-- "expense_type": one of ${JSON.stringify(TYPES)} or null if unsure
-- "amount": the final total paid as a number (no currency symbol), or null
-- "date": the receipt date as "YYYY-MM-DD", or null
-- "receipt_num": the receipt/invoice number as a string, or null
-Rules: never guess. Use null when a value is not clearly present.
-Dates on receipts are usually DD/MM/YYYY. Use the grand total, not subtotals or tax.`;
+
+// Instructions for Groq to analyse Malaysian business receipts.
+const SYSTEM_PROMPT = `You are an AI expense assistant for a Malaysian housekeeping company.
+
+Analyse the OCR text from a business receipt.
+
+Return ONE JSON object only, with exactly these keys:
+- "expense_type": one of ${JSON.stringify(TYPES)} or null
+- "amount": final total paid as a number, or null
+- "date": receipt date in YYYY-MM-DD format, or null
+- "receipt_num": receipt or invoice number as a string, or null
+
+Classification:
+- Petrol: Company vehicle fuel.
+- Transportation: Toll, parking, Grab, taxi and transport.
+- Rental: Office or storage rental.
+- Utilities: Electricity, water, internet and telephone.
+- Staff Welfare: Employee meals and team activities.
+- Maintenance & Repair: Company equipment and vehicle repairs.
+- Office Expenses: Stationery, printing and administration.
+- Others: Other identifiable business expenses.
+
+Rules:
+- Never guess.
+- Use null when information is unclear.
+- Do not classify an unclear receipt as Others automatically.
+- Extract the grand total paid, not subtotal or tax.
+- Malaysian dates are usually DD/MM/YYYY.
+- Return valid JSON only.`;
 
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {

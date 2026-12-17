@@ -4,6 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/customer.dart';
 import '../../providers/customer_provider.dart';
 
+// Used for auto scheduling purpose
+import '../../../bookings/providers/booking_provider.dart';
+import '../../..//bookings/services/auto_scheduling_service.dart';
+
 // Theme Colour used
 const Color _primaryIndigo = Color(0xFF1A237E);
 const Color _darkIndigo = Color(0xFF0D164F);
@@ -312,6 +316,7 @@ class CustomerProfileDetailsPage extends ConsumerStatefulWidget {
 class _CustomerProfileDetailsPageState
     extends ConsumerState<CustomerProfileDetailsPage> {
   final _formKey = GlobalKey<FormState>();
+  final _id = TextEditingController();
   final _name = TextEditingController();
   final _phone = TextEditingController();
   final _address = TextEditingController();
@@ -328,9 +333,346 @@ class _CustomerProfileDetailsPageState
   bool _editing = false;
   bool _saving = false;
 
+  // --------------------Used for Auto scheduling (start)-----------------------
+  final AutoSchedulingService _autoSchedulingService = AutoSchedulingService();
+  String? _autoScheduleId;
+
+  bool _isScheduleStatusLoading = true;
+  bool _isScheduleProcessing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadAutoScheduleStatus();
+  }
+
+  Future<void> _loadAutoScheduleStatus() async {
+    try {
+      final scheduleId = await _autoSchedulingService.getActiveScheduleId(
+        widget.customerId,
+      );
+
+      if (!mounted) return;
+
+      setState(() {
+        _autoScheduleId = scheduleId;
+        _isScheduleStatusLoading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+
+      setState(() {
+        _isScheduleStatusLoading = false;
+      });
+
+      _showMessage(
+        context,
+        'Unable to load auto scheduling status: $e',
+      );
+    }
+  }
+
+  Future<void> _activateAutoScheduling() async {
+    // Ask admin to select the starting date
+    final selectedStartDate = await showDatePicker(
+      context: context,
+      initialDate: DateTime.now(),
+      firstDate: DateTime.now(),
+      lastDate: DateTime.now().add(
+        const Duration(days: 365),
+      ),
+      helpText: 'Select Auto Scheduling Start Date',
+      builder: (context, child) {
+        return Theme(
+          data: Theme.of(context).copyWith(
+            colorScheme: const ColorScheme.light(
+              primary: _primaryIndigo,
+              onPrimary: Colors.white,
+              onSurface: _primaryIndigo,
+            ),
+          ),
+          child: child!,
+        );
+      },
+    );
+
+    if (selectedStartDate == null || !mounted) return;
+
+    setState(() {
+      _isScheduleProcessing = true;
+    });
+
+    try {
+      final result = await _autoSchedulingService.activateSchedule(
+        customerId: widget.customerId,
+        startDate: selectedStartDate,
+      );
+
+      if (!mounted) return;
+
+      setState(() {
+        _autoScheduleId = result.scheduleId;
+        _isScheduleProcessing = false;
+      });
+
+      // Refresh booking timetable to get latest update
+      ref.invalidate(bookingProvider);
+
+      _showMessage(
+        context,
+        'Auto scheduling activated successfully! '
+            '${result.bookingCount} bookings created. ',
+      );
+
+      // Handle customer booking overlap conflict
+    } on AutoScheduleConflictException catch (e) {
+      _showAutoScheduleConflictDialog(e);
+
+      // Handle full booking issue
+    } on AutoScheduleCapacityException catch (e) {
+      if (!mounted) return;
+
+      final messages = e.conflicts.map((conflict) {
+        final date =
+            '${conflict.date.day.toString().padLeft(2, '0')}/'
+            '${conflict.date.month.toString().padLeft(2, '0')}/'
+            '${conflict.date.year}';
+
+        // Max total bookings for one session is 6
+        return '$date - ${conflict.session} session '
+            '(${conflict.existingBookingCount}/6 bookings)';
+      }).join('\n');
+
+      await showDialog(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Session Fully Booked'),
+          content: Text(
+            'Auto scheduling cannot be activated because '
+                'the following sessions have reached their maximum capacity:\n\n'
+                '$messages',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('OK'), // Return
+            ),
+          ],
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+
+      setState(() {
+        _isScheduleProcessing = false;
+      });
+
+      _showMessage(
+        context,
+        'Unable to activate auto scheduling: $e',
+      );
+    }
+  }
+
+  void _showAutoScheduleConflictDialog(
+      AutoScheduleConflictException exception,
+      ) {
+    final conflicts = exception.conflicts;
+
+    showDialog(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          title: const Text('Booking Conflicts Found'),
+          content: SizedBox(
+            width: double.maxFinite,
+            child: SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Text(
+                    'Auto scheduling cannot be activated because '
+                        'some generated bookings overlap with existing '
+                        'bookings for this customer.',
+                  ),
+                  const SizedBox(height: 16),
+                  ...conflicts.map((conflict) {
+                    final date =
+                        '${conflict.date.day.toString().padLeft(2, '0')}/'
+                        '${conflict.date.month.toString().padLeft(2, '0')}/'
+                        '${conflict.date.year}';
+
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: Colors.red.shade50,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Date: $date',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              'Existing time: '
+                                  '${conflict.existingServiceTime}',
+                            ),
+                            Text(
+                              'Requested time: '
+                                  '${conflict.requestedServiceTime}',
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  }),
+                ],
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Close'),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+
+  Future<void> _deactivateAutoScheduling() async {
+    final scheduleId = _autoScheduleId;
+
+    if (scheduleId == null) return;
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          title: const Text('Deactivate Auto Scheduling'),
+          content: const Text(
+            'Are you sure you want to deactivate auto scheduling? '
+                'All future bookings generated by this schedule will '
+                'be deleted. Past bookings will remain.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: _primaryIndigo,
+                foregroundColor: Colors.white,
+              ),
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Deactivate'),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (confirmed != true || !mounted) return;
+
+    setState(() {
+      _isScheduleProcessing = true;
+    });
+
+    try {
+      final deletedCount =
+      await _autoSchedulingService.deactivateSchedule(scheduleId);
+
+      if (!mounted) return;
+
+      setState(() {
+        _autoScheduleId = null;
+        _isScheduleProcessing = false;
+      });
+
+      // Refresh booking timetable.
+      ref.invalidate(bookingProvider);
+
+      _showMessage(
+        context,
+        'Auto scheduling deactivated successfully. '
+            '$deletedCount future bookings deleted.',
+      );
+    } catch (e) {
+      if (!mounted) return;
+
+      setState(() {
+        _isScheduleProcessing = false;
+      });
+
+      _showMessage(
+        context,
+        'Unable to deactivate auto scheduling: $e',
+      );
+    }
+  }
+
+  Widget _buildAutoSchedulingButton() {
+    final isActive = _autoScheduleId != null;
+
+    return FloatingActionButton.extended(
+      heroTag: 'autoSchedulingButton',
+      backgroundColor: isActive
+          ? _primaryIndigo
+          : _secondaryYellow,
+      foregroundColor: isActive
+          ? Colors.white
+          : _darkIndigo,
+      onPressed: _isScheduleStatusLoading || _isScheduleProcessing
+          ? null
+          : isActive
+          ? _deactivateAutoScheduling
+          : _activateAutoScheduling,
+      icon: _isScheduleStatusLoading || _isScheduleProcessing
+          ? const SizedBox(
+        width: 18,
+        height: 18,
+        child: CircularProgressIndicator(
+          strokeWidth: 2,
+          color: Colors.white,
+        ),
+      )
+          : Icon(
+        isActive
+            ? Icons.pause_circle_outline
+            : Icons.play_circle_outline,
+      ),
+      label: Text(
+        _isScheduleStatusLoading
+            ? 'Checking...'
+            : _isScheduleProcessing
+            ? 'Please wait...'
+            : isActive
+            ? 'Deactivate'
+            : 'Activate',
+        style: const TextStyle(
+          fontWeight: FontWeight.bold,
+        ),
+      ),
+    );
+  }
+
+  // ------------------------- Auto scheduling (end)----------------------------
+
   @override
   void dispose() {
-    for (final c in [_name, _phone, _address, _referral, _request, _price]) {
+    for (final c in [_id, _name, _phone, _address, _referral, _request, _price]) {
       c.dispose();
     }
     super.dispose();
@@ -462,7 +804,17 @@ class _CustomerProfileDetailsPageState
       defaultPrice: isRegular ? double.tryParse(_price.text.trim()) : null,
     );
 
+    //Prevents an active schedule from being left behind (Auto Scheduling)
     if (original.isRegular && !isRegular) {
+      if (_autoScheduleId != null) {
+        _showMessage(
+          context,
+          'Please deactivate auto scheduling before changing '
+              'this customer to a normal customer.',
+        );
+        return;
+      }
+
       if (!await _confirmDroppingServicePlan()) return;
     }
 
@@ -520,13 +872,26 @@ class _CustomerProfileDetailsPageState
         ),
       ),
       floatingActionButton: detail.hasValue && !_editing
-          ? FloatingActionButton(
-              tooltip: 'Edit',
-              backgroundColor: _secondaryYellow,
-              foregroundColor: _darkIndigo,
-              onPressed: () => _startEdit(detail.requireValue),
-              child: const Icon(Icons.edit_rounded),
-            )
+          ? Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // Show auto scheduling button only for regular customers.
+          if (detail.requireValue.isRegular) ...[
+            _buildAutoSchedulingButton(),
+            const SizedBox(width: 12),
+          ],
+
+          // Edit button
+          FloatingActionButton(
+            heroTag: 'editCustomerButton',
+            tooltip: 'Edit',
+            backgroundColor: _secondaryYellow,
+            foregroundColor: _darkIndigo,
+            onPressed: () => _startEdit(detail.requireValue),
+            child: const Icon(Icons.edit_rounded),
+          ),
+        ],
+      )
           : null,
     );
   }
@@ -542,6 +907,11 @@ class _CustomerProfileDetailsPageState
         _SectionCard(
           title: 'Contact',
           children: [
+            _InfoRow(
+              icon: Icons.account_box,
+              label: 'Customer ID',
+              value: d.id.toString(),
+            ),
             _InfoRow(
               icon: Icons.phone_rounded,
               label: 'Phone',

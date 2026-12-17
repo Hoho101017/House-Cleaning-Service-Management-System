@@ -19,12 +19,24 @@ final receiptOcrServiceProvider = Provider<ReceiptOcrService>(
 
 /// <<< THIS is the one place that decides which "AI" is used. >>>
 /// Change AiConfig.useSupabaseEdgeFunction when your edge function is live.
+
+// Check which receipt AI service is being used.
 final receiptAiServiceProvider = Provider<ReceiptAiService>((ref) {
+  print('AI CONFIG: ${AiConfig.useSupabaseEdgeFunction}');
+
   if (AiConfig.useSupabaseEdgeFunction) {
-    return SupabaseReceiptAiService(Supabase.instance.client);
+    print('AI SERVICE: SupabaseReceiptAiService');
+
+    return SupabaseReceiptAiService(
+      Supabase.instance.client,
+    );
   }
+
+  print('AI SERVICE: LocalReceiptParser');
+
   return LocalReceiptParser();
 });
+
 
 /// The month shown on the Expenses page (first day of that month).
 class SelectedMonthNotifier extends Notifier<DateTime> {
