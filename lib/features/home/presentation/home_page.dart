@@ -121,66 +121,138 @@ class HomePage extends StatelessWidget {
   Widget _buildWelcomeBanner() {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(22),
+      height: 220,
+      margin: EdgeInsets.zero,
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFF3949AB), Color(0xFF1A237E)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
-            color: primaryIndigo.withValues(alpha: 0.18),
-            blurRadius: 12,
-            offset: const Offset(0, 5),
+            color: darkIndigo.withValues(alpha: 0.18),
+            blurRadius: 14,
+            offset: const Offset(0, 6),
           ),
         ],
+        image: const DecorationImage(
+          image: AssetImage('assets/images/homepage_card.png'),
+          fit: BoxFit.cover,
+          alignment: Alignment.center,
+        ),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'Welcome Back!',
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: 23,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-
-          const SizedBox(height: 8),
-
-          Text(
-            'Manage your housekeeping business with ease',
-            style: TextStyle(
-              color: Colors.white.withValues(alpha: 0.85),
-              fontSize: 13,
-              height: 1.5,
-            ),
-          ),
-
-          const SizedBox(height: 18),
-
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-            decoration: BoxDecoration(
-              color: secondaryYellow,
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: const Text(
-              'Admin Dashboard',
-              style: TextStyle(
-                color: darkIndigo,
-                fontSize: 12,
-                fontWeight: FontWeight.bold,
+      child: ClipRRect(
+        child: Stack(
+          children: [
+            // Dark background overlay
+            Positioned.fill(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.centerLeft,
+                    end: Alignment.centerRight,
+                    colors: [
+                      darkIndigo.withValues(alpha: 0.88),
+                      darkIndigo.withValues(alpha: 0.65),
+                      darkIndigo.withValues(alpha: 0.12),
+                    ],
+                    stops: const [0.0, 0.55, 1.0],
+                  ),
+                ),
               ),
             ),
-          ),
-        ],
+
+            // Welcome banner content
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 22,
+                  vertical: 18,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // System title and notification bell
+                    Row(
+                      children: [
+                        const Expanded(
+                          child: Text(
+                            'HKMS',
+                            maxLines: 2,
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                        NotificationBell(
+                          key: const Key('notification_bell'),
+                        ),
+                      ],
+                    ),
+
+                    const SizedBox(height: 5),
+
+                    // Administrator label
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 13,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        color: secondaryYellow,
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: const Text(
+                        'ADMINISTRATOR',
+                        style: TextStyle(
+                          color: darkIndigo,
+                          fontSize: 10,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 0.8,
+                        ),
+                      ),
+                    ),
+
+                    const SizedBox(height: 5),
+
+                    // Main welcome heading
+                    const Text(
+                      'Welcome Back!',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 25,
+                        fontWeight: FontWeight.bold,
+                        letterSpacing: 0.2,
+                      ),
+                    ),
+
+                    const SizedBox(height: 6),
+
+                    // Welcome description
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 225),
+                      child: Text(
+                        'Manage your housekeeping business with ease.',
+                        style: TextStyle(
+                          color: Colors.white.withValues(alpha: 0.92),
+                          fontSize: 12,
+                          height: 1.5,
+                        ),
+                      ),
+                    ),
+
+                    const SizedBox(height: 12),
+
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
+
 
   // ------------------ MAIN BUILD ------------------
 
@@ -189,28 +261,10 @@ class HomePage extends StatelessWidget {
     return Scaffold(
       backgroundColor: backgroundColor,
 
-      // App bar
-      appBar: AppBar(
-        backgroundColor: primaryIndigo,
-        foregroundColor: Colors.white,
-        elevation: 0,
-        title: const Text(
-          'Housekeeping Management System',
-          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-        ),
-        centerTitle: false,
-        actions: [
-          NotificationBell( 
-            key: const Key('notification_bell'),
-          ),
-          const SizedBox(width: 8),
-        ],
-      ),
-
       // Dashboard content
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(16),
+          padding: EdgeInsets.zero,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -219,35 +273,45 @@ class HomePage extends StatelessWidget {
 
               const SizedBox(height: 25),
 
-              // Section heading
-              const Text(
-                'Management Modules',
-                style: TextStyle(
-                  fontSize: 19,
-                  fontWeight: FontWeight.bold,
-                  color: darkText,
+              // Section heading and module cards
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Section heading
+                    const Text(
+                      'Management Modules',
+                      style: TextStyle(
+                        fontSize: 19,
+                        fontWeight: FontWeight.bold,
+                        color: darkText,
+                      ),
+                    ),
+
+                    const SizedBox(height: 6),
+
+                    // Eight module cards
+                    GridView.builder(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      itemCount: modules.length,
+                      gridDelegate:
+                      const SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: 2,
+                        crossAxisSpacing: 12,
+                        mainAxisSpacing: 12,
+                        childAspectRatio: 1.05,
+                      ),
+                      itemBuilder: (context, index) {
+                        return _buildModuleCard(context, modules[index]);
+                      },
+                    ),
+
+                    const SizedBox(height: 20),
+                  ],
                 ),
               ),
-
-              const SizedBox(height: 6),
-
-              // Eight module cards
-              GridView.builder(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                itemCount: modules.length,
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 2,
-                  crossAxisSpacing: 12,
-                  mainAxisSpacing: 12,
-                  childAspectRatio: 1.05,
-                ),
-                itemBuilder: (context, index) {
-                  return _buildModuleCard(context, modules[index]);
-                },
-              ),
-
-              const SizedBox(height: 20),
             ],
           ),
         ),
