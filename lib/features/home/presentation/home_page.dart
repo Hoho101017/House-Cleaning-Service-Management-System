@@ -68,6 +68,10 @@ class HomePage extends StatelessWidget {
               Navigator.pushNamed(context, AppRoutes.bookingSchedule);
               break;
 
+            case 'Worker Workload':
+              Navigator.pushNamed(context, AppRoutes.workerWorkload);
+              break;
+
             case 'Payment Tracking':
               Navigator.pushNamed(context, AppRoutes.paymentTracking);
               break;

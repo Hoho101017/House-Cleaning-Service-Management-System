@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/customer.dart';
 import '../../providers/customer_provider.dart';
 
+// Theme colour used
 const Color _primaryIndigo = Color(0xFF1A237E);
 const Color _lightIndigo = Color(0xFFE8EAF6);
 const Color _background = Color(0xFFF5F6FC);
@@ -34,6 +35,7 @@ class _AddCustomerPageState extends ConsumerState<AddCustomerPage> {
 
   bool _isLoading = false;
 
+  // only two time slot
   static const Map<String, String> _timeSlots = {
     '08:00:00': '8:00 AM - 12:00 PM',
     '13:00:00': '1:00 PM - 5:00 PM',
@@ -74,7 +76,7 @@ class _AddCustomerPageState extends ConsumerState<AddCustomerPage> {
     setState(() {
       _selectedType = value;
 
-      // Reset type-specific selections when changing customer type.
+      // Reset type-specific selections when changing customer type
       _serviceFrequency = null;
       _preferredDay = null;
       _preferredTime = null;
