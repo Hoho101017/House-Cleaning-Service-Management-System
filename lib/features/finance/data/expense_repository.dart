@@ -144,6 +144,75 @@ class ExpenseRepository {
     }
   }
 
+  // Update an existing expense record in Supabase.
+  Future<void> update({
+    required String id,
+    required ExpenseType type,
+    required double amount,
+    required DateTime date,
+    required EntryMethod method,
+    String? receiptNumber,
+    String? description,
+    String? receiptImagePath,
+  }) async {
+    // Convert the String ID into an integer because Expenses_ID is bigint.
+    final expenseId = int.parse(id);
+
+    // Update the existing expense record.
+    await _client.from(_table).update({
+      ExpenseColumns.entryMethod: method.dbValue,
+      ExpenseColumns.date: _day(date),
+      ExpenseColumns.type: type.dbValue,
+      ExpenseColumns.amount: amount,
+
+      // Save receipt number if provided.
+      ExpenseColumns.receiptNum:
+      (receiptNumber == null || receiptNumber.trim().isEmpty)
+          ? null
+          : receiptNumber.trim(),
+
+      // Save description for Others category.
+      ExpenseColumns.description:
+      (description == null || description.trim().isEmpty)
+          ? null
+          : description.trim(),
+
+      // Keep the existing receipt image path.
+      ExpenseColumns.receiptImage: receiptImagePath,
+    }).eq(ExpenseColumns.id, expenseId);
+  }
+  // Delete an expense record from Supabase.
+  Future<void> delete(String id) async {
+    // Convert the String ID into an integer.
+    final expenseId = int.parse(id);
+
+    // Find the existing expense before deleting it.
+    final row = await _client
+        .from(_table)
+        .select(ExpenseColumns.receiptImage)
+        .eq(ExpenseColumns.id, expenseId)
+        .maybeSingle();
+
+    // Get the stored receipt image path.
+    final receiptPath = row?[ExpenseColumns.receiptImage] as String?;
+
+    // Delete the expense record from the database.
+    await _client
+        .from(_table)
+        .delete()
+        .eq(ExpenseColumns.id, expenseId);
+
+    // Remove the receipt image from Supabase Storage if it exists.
+    if (receiptPath != null && receiptPath.isNotEmpty) {
+      try {
+        await _client.storage.from(_bucket).remove([receiptPath]);
+      } catch (e) {
+        // The database record is already deleted.
+        // Log the image deletion error for debugging.
+        print('Receipt image deletion failed: $e');
+      }
+    }
+  }
 
   /// Temporary link (1 hour) so the admin can view a stored receipt.
   Future<String> receiptUrl(String path) =>
