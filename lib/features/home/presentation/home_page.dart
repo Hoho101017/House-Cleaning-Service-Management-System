@@ -121,7 +121,7 @@ class HomePage extends StatelessWidget {
   Widget _buildWelcomeBanner() {
     return Container(
       width: double.infinity,
-      height: 220,
+      height: 180,
       margin: EdgeInsets.zero,
       decoration: BoxDecoration(
         boxShadow: [
@@ -160,7 +160,7 @@ class HomePage extends StatelessWidget {
 
             // Welcome banner content
             Align(
-              alignment: Alignment.centerLeft,
+              alignment: Alignment.topLeft,
               child: Padding(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 22,
@@ -170,29 +170,6 @@ class HomePage extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // System title and notification bell
-                    Row(
-                      children: [
-                        const Expanded(
-                          child: Text(
-                            'HKMS',
-                            maxLines: 2,
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 16,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ),
-                        NotificationBell(
-                          key: const Key('notification_bell'),
-                        ),
-                      ],
-                    ),
-
-                    const SizedBox(height: 5),
-
-                    // Administrator label
                     Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 13,
@@ -260,6 +237,25 @@ class HomePage extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: backgroundColor,
+
+      appBar: AppBar(
+        backgroundColor: darkIndigo,
+        foregroundColor: Colors.white,
+        elevation: 0,
+        title: const Text(
+          'HKMS',
+          style: TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        centerTitle: false,
+        actions: [
+          NotificationBell(
+            key: const Key('notification_bell'),
+          ),
+        ],
+      ),
 
       // Dashboard content
       body: SafeArea(
