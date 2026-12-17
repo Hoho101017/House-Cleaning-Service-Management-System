@@ -35,7 +35,7 @@ enum ExpenseType {
 
   maintenanceRepair(
     'Maintenance & Repair',
-    'Maintenance & Repair',
+    'Maintenance',
     Icons.build_rounded,
   ),
 

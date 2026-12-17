@@ -129,8 +129,10 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
   Widget _manualBody() {
     return Column(
       children: [
+        // Keep the mode buttons at the same position as Auto Scan.
         Padding(
-          padding: const EdgeInsets.only(top: 12),
+          // Match the button's vertical position in Auto Scan mode.
+          padding: const EdgeInsets.only(top: 24),
           child: _ModeChips(
             mode: _mode,
             onDark: false,
@@ -195,10 +197,12 @@ class _ModeChips extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Keep both buttons centered with consistent spacing.
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         _chip('Auto Scan', EntryMethod.aiScan),
+        const SizedBox(width: 8),
         _chip('Manual Entry', EntryMethod.manual),
       ],
     );

@@ -6,11 +6,12 @@ import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../domain/expense.dart';
 import '../../../../core/config/ai_config.dart';
 import '../../ai/receipt_extraction.dart';
 import '../../domain/expense_type.dart';
 import '../providers/expense_providers.dart';
-
+import 'package:shared_preferences/shared_preferences.dart'; //dont ask again prompt option - ai consent after input image
 /// UI-11 (manual) and UI-12 (AI receipt scan) share this one form.
 /// - manual: admin types everything, receipt is optional evidence.
 /// - aiScan: admin captures/uploads a receipt, the form is auto-filled,
@@ -20,6 +21,7 @@ class AddExpensePage extends ConsumerStatefulWidget {
     super.key,
     required this.method,
     this.initialReceipt,
+    this.expense, // Existing expense for Edit Mode.
     this.embedded = false,
     this.onSaved,
   });
@@ -32,6 +34,8 @@ class AddExpensePage extends ConsumerStatefulWidget {
   /// true = shown inside the Expenses tab (no AppBar, resets after saving).
   final bool embedded;
   final VoidCallback? onSaved;
+  // Existing expense for Edit Mode.
+  final Expense? expense;
 
   @override
   ConsumerState<AddExpensePage> createState() => _AddExpensePageState();
@@ -46,6 +50,7 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
   final _amountCtrl = TextEditingController();
   final _receiptNoCtrl = TextEditingController();
   final _picker = ImagePicker();
+
   // Controller for custom expense description.
   final _descriptionCtrl = TextEditingController();
 
@@ -62,16 +67,35 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
   bool _scanFailed = false; // true -> show Retry button
   bool _filledByAi = false;
 
-  bool get _isAi => widget.method == EntryMethod.aiScan;
+  // AI scanning should only start when adding a new expense.
+// Editing an existing AI-scanned expense should not scan again.
+  bool get _isAi =>
+      widget.expense == null && widget.method == EntryMethod.aiScan;
 
   @override
   void initState() {
     super.initState();
-    // AI flow: go straight to "take photo / choose from gallery".
-    if (_isAi) {
+
+    // Check whether the page is editing an existing expense.
+    final existingExpense = widget.expense;
+
+    if (existingExpense != null) {
+      // EDIT MODE: Fill the form with existing expense information.
+      _type = existingExpense.type;
+      _date = existingExpense.date;
+      _amountCtrl.text = existingExpense.amount.toStringAsFixed(2);
+      _receiptNoCtrl.text = existingExpense.receiptNumber ?? '';
+      _descriptionCtrl.text = existingExpense.description ?? '';
+
+      // Keep the original entry method when editing.
+      _filledByAi = existingExpense.entryMethod == EntryMethod.aiScan;
+    } else if (_isAi) {
+      // ADD MODE: AI flow starts by taking a photo or choosing a receipt.
       final first = widget.initialReceipt;
+
       if (first != null) {
         _receipt = first;
+
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted) _runScan();
         });
@@ -92,6 +116,7 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
 
     super.dispose();
   }
+
   // ------------------------------------------------------------------
   // Receipt picking (camera / gallery)
   // ------------------------------------------------------------------
@@ -103,25 +128,28 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
-      builder: (_) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const SizedBox(height: 8),
-            ListTile(
-              leading: const Icon(Icons.photo_camera_outlined, color: _indigo),
-              title: const Text('Take a photo'),
-              onTap: () => Navigator.pop(context, ImageSource.camera),
+      builder: (_) =>
+          SafeArea(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const SizedBox(height: 8),
+                ListTile(
+                  leading: const Icon(
+                      Icons.photo_camera_outlined, color: _indigo),
+                  title: const Text('Take a photo'),
+                  onTap: () => Navigator.pop(context, ImageSource.camera),
+                ),
+                ListTile(
+                  leading: const Icon(
+                      Icons.photo_library_outlined, color: _indigo),
+                  title: const Text('Choose from gallery'),
+                  onTap: () => Navigator.pop(context, ImageSource.gallery),
+                ),
+                const SizedBox(height: 8),
+              ],
             ),
-            ListTile(
-              leading: const Icon(Icons.photo_library_outlined, color: _indigo),
-              title: const Text('Choose from gallery'),
-              onTap: () => Navigator.pop(context, ImageSource.gallery),
-            ),
-            const SizedBox(height: 8),
-          ],
-        ),
-      ),
+          ),
     );
     if (source == null) return;
     await _pick(source);
@@ -150,12 +178,13 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
     }
   }
 
-  void _removeReceipt() => setState(() {
-    _receipt = null;
-    _ocrText = null;
-    _scanMessage = null;
-    _scanFailed = false;
-  });
+  void _removeReceipt() =>
+      setState(() {
+        _receipt = null;
+        _ocrText = null;
+        _scanMessage = null;
+        _scanFailed = false;
+      });
 
   // ------------------------------------------------------------------
   // AI scan: OCR -> AI -> fill the form  (FR-AI-01 steps 3-6)
@@ -232,25 +261,72 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
     });
   }
 
-  Future<bool?> _askConsent() => showDialog<bool>(
-    context: context,
-    builder: (_) => AlertDialog(
-      title: const Text('Send receipt text to AI?'),
-      content: const Text(
-        'The text read from this receipt will be sent securely to an AI service to find the amount, date and expense type. The image itself is not sent.',
+  // Show the AI consent dialog and remember the user's choice when requested.
+  Future<bool> _askConsent() async {
+    final prefs = await SharedPreferences.getInstance();
+
+    // Check whether the user has previously chosen to remember their decision.
+    final savedConsent = prefs.getBool('receipt_ai_consent');
+
+    if (savedConsent != null) {
+      return savedConsent;
+    }
+
+    bool dontAskAgain = false;
+
+    // Show the consent dialog for the first-time user.
+    final result = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: const Text('Send receipt text to AI?'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'The text read from this receipt will be sent securely '
+                    'to an AI service to find the amount, date and expense type. '
+                    'The image itself is not sent.',
+              ),
+
+              // Allow users to remember their consent decision.
+              CheckboxListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text("Don't ask again"),
+                value: dontAskAgain,
+                controlAffinity: ListTileControlAffinity.leading,
+                onChanged: (value) {
+                  setDialogState(() {
+                    dontAskAgain = value ?? false;
+                  });
+                },
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: const Text('Continue'),
+            ),
+          ],
+        ),
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context, false),
-          child: const Text('Cancel'),
-        ),
-        FilledButton(
-          onPressed: () => Navigator.pop(context, true),
-          child: const Text('Continue'),
-        ),
-      ],
-    ),
-  );
+    );
+
+    final consent = result ?? false;
+
+    // Save the decision only when the user checks Don't ask again.
+    if (dontAskAgain && result != null) {
+      await prefs.setBool('receipt_ai_consent', consent);
+    }
+
+    return consent;
+  }
 
   // ------------------------------------------------------------------
   // Save (FR-13 steps 4-5)
@@ -293,82 +369,112 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
 
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (_) => AlertDialog(
-        title: const Text('Confirm expense'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Show the expense details before saving.
-            Text('Type: ${_type!.label}'),
+      builder: (_) =>
+          AlertDialog(
+            title: const Text('Confirm expense'),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Show the expense details before saving.
+                Text('Type: ${_type!.label}'),
 
-            if (_type == ExpenseType.others)
-              Text('Description: ${_descriptionCtrl.text.trim()}'),
+                if (_type == ExpenseType.others)
+                  Text('Description: ${_descriptionCtrl.text.trim()}'),
 
-            Text('Date: ${DateFormat('d MMM yyyy').format(_date!)}'),
-            Text('Amount: RM ${_amount!.toStringAsFixed(2)}'),
-            if (_receipt != null) const Text('Receipt image: attached'),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Edit'),
+                Text('Date: ${DateFormat('d MMM yyyy').format(_date!)}'),
+                Text('Amount: RM ${_amount!.toStringAsFixed(2)}'),
+                if (_receipt != null) const Text('Receipt image: attached'),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context, false),
+                child: const Text('Edit'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(context, true),
+                child: const Text('Save'),
+              ),
+            ],
           ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Save'),
-          ),
-        ],
-      ),
     );
+    // Stop if the user cancels the confirmation dialog.
     if (confirmed != true) return;
 
     setState(() => _saving = true);
+
     try {
-      // Save the expense to Supabase.
-      await ref.read(expenseRepositoryProvider).add(
-        type: _type!,
-        amount: _amount!,
-        date: _date!,
-        method: _isAi && _filledByAi
-            ? EntryMethod.aiScan
-            : EntryMethod.manual,
+      // Get the repository to perform database operations.
+      final repository = ref.read(expenseRepositoryProvider);
 
-        // Pass description only when Others is selected.
-        description: _type == ExpenseType.others
-            ? _descriptionCtrl.text.trim()
-            : null,
+      // Check whether the form is editing an existing expense.
+      if (widget.expense != null) {
+        // EDIT MODE: Update the existing database record.
+        await repository.update(
+          id: widget.expense!.id,
+          type: _type!,
+          amount: _amount!,
+          date: _date!,
 
-        receiptNumber: _receiptNoCtrl.text,
-        receipt: _receipt,
-      );
+          // Preserve the original entry method.
+          method: widget.expense!.entryMethod,
+
+          receiptNumber: _receiptNoCtrl.text,
+          description: _type == ExpenseType.others
+              ? _descriptionCtrl.text.trim()
+              : null,
+
+          // Keep the original receipt image path.
+          receiptImagePath: widget.expense!.receiptImagePath,
+        );
+      } else {
+        // ADD MODE: Insert a new expense record.
+        await repository.add(
+          type: _type!,
+          amount: _amount!,
+          date: _date!,
+          method: _isAi && _filledByAi
+              ? EntryMethod.aiScan
+              : EntryMethod.manual,
+          description: _type == ExpenseType.others
+              ? _descriptionCtrl.text.trim()
+              : null,
+          receiptNumber: _receiptNoCtrl.text,
+          receipt: _receipt,
+        );
+      }
+
+      // Return after saving successfully.
       if (!mounted) return;
+
       if (widget.embedded) {
         widget.onSaved?.call();
       } else {
         Navigator.pop(context, true);
       }
-    } catch (_) {
+    } catch (e) {
+      // Display an error if saving fails.
       _snack(
         'The expense could not be saved. Check your internet connection and try again.',
         error: true,
       );
+
+      debugPrint('SAVE EXPENSE ERROR: $e');
     } finally {
       if (mounted) setState(() => _saving = false);
     }
   }
-
-  void _snack(String msg, {bool error = false}) {
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(msg),
-        behavior: SnackBarBehavior.floating,
-        backgroundColor: error ? Colors.red.shade700 : _indigo,
-      ),
-    );
-  }
+          void _snack(String msg, {bool error = false}) {
+            if (!mounted) return;
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(msg),
+                behavior: SnackBarBehavior.floating,
+                backgroundColor: error ? Colors.red.shade700 : _indigo,
+              ),
+            );
+          }
 
   // ------------------------------------------------------------------
   // UI
@@ -382,7 +488,12 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
       appBar: widget.embedded
           ? null
           : AppBar(
-        title: Text(_isAi ? 'AI Receipt Scan' : 'Manual Expense'),
+        // Display a different title when editing an existing expense.
+        title: Text(
+          widget.expense != null
+              ? 'Edit Expense'
+              : (_isAi ? 'AI Receipt Scan' : 'Manual Expense'),
+        ),
         backgroundColor: _indigo,
         foregroundColor: Colors.white,
       ),
@@ -570,9 +681,10 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
                       color: Colors.white,
                     ),
                   )
-                      : const Text(
-                    'SAVE EXPENSE',
-                    style: TextStyle(fontWeight: FontWeight.bold),
+                  // Show the appropriate button label for Add or Edit Mode.
+                      : Text(
+                    widget.expense != null ? 'SAVE CHANGES' : 'SAVE EXPENSE',
+                    style: const TextStyle(fontWeight: FontWeight.bold),
                   ),
                 ),
               ),

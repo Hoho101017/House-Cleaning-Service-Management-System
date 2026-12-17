@@ -5,6 +5,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../domain/expense.dart';
 import '../../domain/expense_type.dart';
 import '../providers/expense_providers.dart';
+// Import the form used for editing an existing expense.
+import '../screens/add_expense_page.dart';
 
 /// Bottom sheet with one expense's details + its stored receipt image.
 void showExpenseDetails(BuildContext context, Expense expense) {
@@ -23,6 +25,86 @@ class _DetailsSheet extends ConsumerWidget {
   const _DetailsSheet({required this.expense});
 
   final Expense expense;
+  // Open the existing expense form in Edit Mode.
+  Future<void> _editExpense(BuildContext context, WidgetRef ref) async {
+    // Keep the Navigator before navigating.
+    final navigator = Navigator.of(context);
+
+    // Open AddExpensePage without closing the Details Sheet first.
+    final result = await navigator.push<bool>(
+      MaterialPageRoute(
+        builder: (_) => AddExpensePage(
+          method: expense.entryMethod,
+          expense: expense,
+        ),
+      ),
+    );
+
+    // Refresh expense records after a successful update.
+    if (result == true) {
+      ref.invalidate(expensesProvider);
+
+      // Close the Details Sheet after refreshing.
+      navigator.pop();
+    }
+  }
+
+  // Ask for confirmation before deleting an expense.
+  Future<void> _deleteExpense(BuildContext context, WidgetRef ref) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Delete Expense?'),
+        content: const Text(
+          'Are you sure you want to delete this expense? '
+              'This action cannot be undone.',
+        ),
+        actions: [
+          // Cancel deletion.
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancel'),
+          ),
+
+          // Confirm deletion.
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: Colors.red,
+            ),
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true) return;
+
+    try {
+      // Delete the expense and its stored receipt image.
+      await ref.read(expenseRepositoryProvider).delete(expense.id);
+
+      if (!context.mounted) return;
+
+      // Refresh the expense records.
+      ref.invalidate(expensesProvider);
+
+      // Close the details bottom sheet.
+      Navigator.pop(context);
+
+      // Show success message.
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Expense deleted successfully.')),
+      );
+    } catch (e) {
+      if (!context.mounted) return;
+
+      // Show an error if deletion fails.
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not delete expense: $e')),
+      );
+    }
+  }
 
   Widget _row(String label, String value) => Padding(
     padding: const EdgeInsets.symmetric(vertical: 6),
@@ -54,16 +136,35 @@ class _DetailsSheet extends ConsumerWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            // Display the expense category and Edit/Delete actions.
             Row(
               children: [
                 Icon(expense.type.icon, color: const Color(0xFF1A237E)),
                 const SizedBox(width: 10),
-                Text(
-                  expense.type.label,
-                  style: const TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
+
+                // Expense category.
+                Expanded(
+                  child: Text(
+                    expense.type.label,
+                    style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
+                ),
+
+                // Edit existing expense.
+                IconButton(
+                  tooltip: 'Edit expense',
+                  icon: const Icon(Icons.edit_outlined, color: Color(0xFF1A237E)),
+                  onPressed: () => _editExpense(context, ref),
+                ),
+
+                // Delete existing expense.
+                IconButton(
+                  tooltip: 'Delete expense',
+                  icon: const Icon(Icons.delete_outline, color: Colors.red),
+                  onPressed: () => _deleteExpense(context, ref),
                 ),
               ],
             ),
