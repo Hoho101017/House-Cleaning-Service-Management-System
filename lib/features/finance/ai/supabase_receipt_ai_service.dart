@@ -13,37 +13,77 @@ class SupabaseReceiptAiService implements ReceiptAiService {
 
   final SupabaseClient _client;
 
+
+// Calls the Supabase Edge Function and converts its response.
   @override
   Future<ReceiptExtraction> extract(String ocrText) async {
     try {
+      print('AI STEP 1: Calling scan-receipt');
+
+      // Send OCR text to Supabase Edge Function.
       final res = await _client.functions
-          .invoke(AiConfig.edgeFunctionName, body: {'text': ocrText})
+          .invoke(
+        AiConfig.edgeFunctionName,
+        body: {'text': ocrText},
+      )
           .timeout(const Duration(seconds: 20));
 
+      print('AI STEP 2: Function response received');
+      print('AI RESPONSE: ${res.data}');
+
       final data = res.data;
+
+      // Make sure the response is a JSON object.
       if (data is! Map) {
-        throw const ReceiptAiUnavailableException('Unexpected response.');
+        throw const ReceiptAiUnavailableException(
+          'Unexpected response format.',
+        );
       }
 
+      // Extract the values returned by Groq.
       final amountRaw = data['amount'];
       final dateRaw = data['date'];
-      return ReceiptExtraction(
+
+      final result = ReceiptExtraction(
         type: ExpenseType.fromDb(data['expense_type'] as String?),
         amount: amountRaw is num
             ? amountRaw.toDouble()
             : double.tryParse('$amountRaw'),
-        date: dateRaw is String ? DateTime.tryParse(dateRaw) : null,
+        date: dateRaw is String
+            ? DateTime.tryParse(dateRaw)
+            : null,
         receiptNumber: data['receipt_num'] as String?,
         source: 'ai',
       );
+
+      print('AI STEP 3: Receipt extraction successful');
+
+      return result;
     } on ReceiptAiUnavailableException {
       rethrow;
-    } on FunctionException catch (e) {
-      throw ReceiptAiUnavailableException('(${e.status})');
-    } on SocketException {
-      throw const ReceiptAiUnavailableException('No internet connection.');
-    } catch (_) {
-      throw const ReceiptAiUnavailableException();
+    } on FunctionException catch (e, stackTrace) {
+      // Show the actual Supabase Edge Function error.
+      print('AI FUNCTION ERROR: $e');
+      print('AI FUNCTION STACK: $stackTrace');
+
+      throw ReceiptAiUnavailableException(
+        'Supabase Function Error: $e',
+      );
+    } on SocketException catch (e) {
+      print('AI NETWORK ERROR: $e');
+
+      throw const ReceiptAiUnavailableException(
+        'No internet connection.',
+      );
+    } catch (e, stackTrace) {
+      // Reveal unexpected errors instead of hiding them.
+      print('AI UNKNOWN ERROR: $e');
+      print('AI UNKNOWN STACK: $stackTrace');
+
+      throw ReceiptAiUnavailableException(
+        'AI processing failed: $e',
+      );
     }
   }
+
 }

@@ -1,44 +1,96 @@
+
 import 'package:material_ui/material_ui.dart';
 
-/// The expense types required by FR-13 / AC-13-1.
+// The 8 expense categories used by the Housekeeping Management System.
 enum ExpenseType {
-  salary('salary', 'Salary', Icons.payments_rounded),
-  petrol('petrol', 'Petrol', Icons.local_gas_station_rounded),
-  rental('rental', 'Rental', Icons.home_work_rounded),
-  waterBill('water_bill', 'Water Bill', Icons.water_drop_rounded),
-  electricityBill('electricity_bill', 'Electricity Bill', Icons.bolt_rounded),
-  transportationFee(
-    'transportation_fee',
-    'Transportation Fee',
+  petrol(
+    'Petrol',
+    'Petrol',
+    Icons.local_gas_station_rounded,
+  ),
+
+  transportation(
+    'Transportation',
+    'Transportation',
     Icons.directions_bus_rounded,
   ),
-  teamBuilding('team_building', 'Team Building', Icons.groups_rounded);
 
+  rental(
+    'Rental',
+    'Rental',
+    Icons.home_work_rounded,
+  ),
+
+  utilities(
+    'Utilities',
+    'Utilities',
+    Icons.electrical_services_rounded,
+  ),
+
+  staffWelfare(
+    'Staff Welfare',
+    'Welfare',
+    Icons.groups_rounded,
+  ),
+
+  maintenanceRepair(
+    'Maintenance & Repair',
+    'Maintenance & Repair',
+    Icons.build_rounded,
+  ),
+
+  officeExpenses(
+    'Office Expenses',
+    'Office Expenses',
+    Icons.business_center_rounded,
+  ),
+
+  others(
+    'Others',
+    'Others',
+    Icons.category_rounded,
+  );
+
+  // Constructor for database value, UI label and icon.
   const ExpenseType(this.dbValue, this.label, this.icon);
 
-  /// Value stored in the `expense_type` column.
+  // Exact value saved to Supabase.
   final String dbValue;
+
+  // Category name displayed in the UI.
   final String label;
+
+  // Icon displayed in the category button.
   final IconData icon;
 
+  // Convert Supabase Enum value into ExpenseType.
   static ExpenseType? fromDb(String? value) {
     if (value == null) return null;
-    final v = value.trim().toLowerCase();
-    for (final t in ExpenseType.values) {
-      if (t.dbValue == v) return t;
+
+    for (final type in ExpenseType.values) {
+      if (type.dbValue.toLowerCase() == value.toLowerCase()) {
+        return type;
+      }
     }
+
     return null;
   }
 }
 
-/// How the record was created (ENTRY_METHOD in the data dictionary).
+// Identifies whether the expense was entered manually or through AI scanning.
 enum EntryMethod {
   manual('manual'),
   aiScan('ai_scan');
 
   const EntryMethod(this.dbValue);
+
   final String dbValue;
 
-  static EntryMethod fromDb(String? v) =>
-      v == 'ai_scan' ? EntryMethod.aiScan : EntryMethod.manual;
+  // Convert database value into EntryMethod.
+  static EntryMethod fromDb(String? value) {
+    return EntryMethod.values.firstWhere(
+          (method) => method.dbValue == value,
+      orElse: () => EntryMethod.manual,
+    );
+  }
 }

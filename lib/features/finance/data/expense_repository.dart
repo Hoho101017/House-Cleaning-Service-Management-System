@@ -38,53 +38,112 @@ class ExpenseRepository {
 
   /// Uploads the receipt (if any) then inserts the row.
   /// If the insert fails, the uploaded image is removed again.
+
   Future<void> add({
     required ExpenseType type,
     required double amount,
     required DateTime date,
     required EntryMethod method,
     String? receiptNumber,
+    String? description, // Custom description for Others.
     File? receipt,
   }) async {
+    // Check the current Supabase login session.
+    final user = _client.auth.currentUser;
+    print('Current Supabase User: ${user?.id}');
+
+    // Store the uploaded image path.
     String? path;
+    bool imageUploaded = false;
 
-    if (receipt != null) {
-      final name = receipt.path.toLowerCase();
-      final isPng = name.endsWith('.png');
-      final ext = isPng ? 'png' : 'jpg';
-      final uid = _client.auth.currentUser?.id ?? 'unknown';
-      path = '$uid/${DateTime.now().millisecondsSinceEpoch}.$ext';
-
-      await _client.storage.from(_bucket).upload(
-            path,
-            receipt,
-            fileOptions: FileOptions(
-              contentType: isPng ? 'image/png' : 'image/jpeg',
-              upsert: false,
-            ),
-          );
-    }
+    // Track the current saving step.
+    String currentStep = 'Starting save process';
 
     try {
+      // STEP 1: Upload receipt image if selected.
+      if (receipt != null) {
+        currentStep = 'Uploading receipt image';
+        print('STEP 1: Starting receipt upload');
+
+        // Determine the image format.
+        final name = receipt.path.toLowerCase();
+        final isPng = name.endsWith('.png');
+        final ext = isPng ? 'png' : 'jpg';
+
+        // Generate a unique file path.
+        final uid = user?.id ?? 'anonymous';
+        path = '$uid/${DateTime.now().millisecondsSinceEpoch}.$ext';
+
+        // Upload the image to Supabase Storage.
+        await _client.storage.from(_bucket).upload(
+          path,
+          receipt,
+          fileOptions: FileOptions(
+            contentType: isPng ? 'image/png' : 'image/jpeg',
+            upsert: false,
+          ),
+        );
+
+        imageUploaded = true;
+        print('STEP 2: Receipt uploaded successfully');
+        print('Receipt path: $path');
+      } else {
+        print('No receipt selected');
+      }
+
+      // STEP 2: Insert expense into Supabase Database.
+      currentStep = 'Inserting expense into database';
+      print('STEP 3: Starting database insert');
+
+
       await _client.from(_table).insert({
+        // Save the basic expense information.
         ExpenseColumns.entryMethod: method.dbValue,
         ExpenseColumns.date: _day(date),
         ExpenseColumns.type: type.dbValue,
         ExpenseColumns.amount: double.parse(amount.toStringAsFixed(2)),
-        ExpenseColumns.receiptNum: (receiptNumber == null || receiptNumber.trim().isEmpty)
+
+        // Save receipt number if provided.
+        ExpenseColumns.receiptNum:
+        (receiptNumber == null || receiptNumber.trim().isEmpty)
             ? null
             : receiptNumber.trim(),
+
+        // Save custom description for Others.
+        ExpenseColumns.description:
+        (description == null || description.trim().isEmpty)
+            ? null
+            : description.trim(),
+
+        // Save uploaded receipt image path.
         ExpenseColumns.receiptImage: path,
       });
-    } catch (_) {
-      if (path != null) {
+
+
+      // Confirm successful database insertion.
+      print('STEP 4: Database insert successful');
+      print('Expense saved successfully!');
+
+    } catch (e, stackTrace) {
+      // Display the exact step and error.
+      print('SAVE EXPENSE FAILED AT: $currentStep');
+      print('SAVE EXPENSE ERROR: $e');
+      print('STACK TRACE: $stackTrace');
+
+      // Remove the image if the database insert failed.
+      if (imageUploaded && path != null) {
         try {
           await _client.storage.from(_bucket).remove([path]);
-        } catch (_) {}
+        } catch (cleanupError) {
+          print('IMAGE CLEANUP ERROR: $cleanupError');
+        }
       }
+
+      // Return the original error to the calling page.
       rethrow;
     }
   }
+
 
   /// Temporary link (1 hour) so the admin can view a stored receipt.
   Future<String> receiptUrl(String path) =>

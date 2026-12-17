@@ -7,7 +7,7 @@
 ///
 /// Flip this to true AFTER you have deployed the edge function.
 class AiConfig {
-  static const bool useSupabaseEdgeFunction = false;
+  static const bool useSupabaseEdgeFunction = true;
 
   /// Name of the deployed Supabase Edge Function.
   static const String edgeFunctionName = 'scan-receipt';

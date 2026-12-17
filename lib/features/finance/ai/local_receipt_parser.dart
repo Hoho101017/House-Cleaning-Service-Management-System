@@ -18,24 +18,84 @@ class LocalReceiptParser implements ReceiptAiService {
   }
 
   // ---------- type ----------
+  // Keywords used to identify expense categories from receipt OCR text.
   static const _keywords = <ExpenseType, List<String>>{
     ExpenseType.petrol: [
-      'petrol', 'petronas', 'shell', 'petron', 'caltex', 'bhp', 'ron95',
-      'ron 95', 'ron97', 'diesel', 'fuel',
+      'petrol', 'petronas', 'shell', 'petron', 'caltex', 'bhp',
+      'ron95', 'ron 95', 'ron97', 'diesel', 'fuel', 'petros'
     ],
-    ExpenseType.electricityBill: ['tenaga', 'tnb', 'electric', 'elektrik'],
-    ExpenseType.waterBill: [
-      'air selangor', 'syabas', 'ranhill', 'sajh', 'water bill', 'water',
-      'bekalan air',
+
+    ExpenseType.utilities: [
+      'sarawak energy',
+      'electricity',
+      'elektrik',
+      'water bill',
+      'internet',
+      'telephone',
+      'broadband',
+      'Digi',
+      'Celcom',
+      'UMobile',
+      'Maxis',
+      'Unifi'
     ],
-    ExpenseType.rental: ['rental', 'rent ', 'sewa', 'tenancy'],
-    ExpenseType.transportationFee: [
-      'toll', 'plus ', 'touch n go', "touch 'n go", 'tng', 'grab', 'parking',
-      'lrt', 'mrt', 'bus', 'transport', 'taxi',
+
+
+    ExpenseType.rental: [
+      'rental', 'rent ', 'sewa', 'tenancy',
     ],
-    ExpenseType.teamBuilding: ['team building', 'teambuilding', 'gathering'],
-    ExpenseType.salary: ['salary', 'gaji', 'payroll', 'wages'],
+
+    // Transportation expenses.
+    ExpenseType.transportation: [
+      'toll', 'plus',"Pay & Go", "Coupon", "Council","Parking","Compounds",
+      'tng', 'grab', 'parking', 'taxi',
+      'bus', 'transport',
+    ],
+
+    // Staff meals and company activities.
+    ExpenseType.staffWelfare: [
+      'team building', 'teambuilding',
+      'restaurant', 'food', 'meal',
+      'lunch', 'dinner', 'breakfast','restaurant',
+      'cafe',
+      'coffee',
+      'food',
+      'meal',
+      'lunch',
+      'dinner',
+      'breakfast',
+      'mcdonald',
+      'kfc',
+      'pizza',
+      'kopitiam',
+      'grab food',
+      'Nasi',
+      'Mee',
+      'Goreng','炒面',
+    ],
+
+
+    // Company equipment and vehicle repairs.
+    ExpenseType.maintenanceRepair: [
+      'maintenance', 'repair', 'servicing',
+      'service', 'spare parts',
+    ],
+
+    // Office stationery and administrative expenses.
+    ExpenseType.officeExpenses: [
+      'stationery',
+      'printing',
+      'photocopy',
+      'paper',
+      'office supplies',
+      'printer ink',
+      'envelope',
+      "A4 Paper",
+      "Pen"
+    ],
+
   };
+
 
   ExpenseType? _type(String lower) {
     ExpenseType? best;
@@ -56,8 +116,8 @@ class LocalReceiptParser implements ReceiptAiService {
   double? _amount(String text) {
     final lines = text.split(RegExp(r'[\r\n]+'));
     const keys = [
-      'grand total', 'total amount', 'amount due', 'total', 'jumlah',
-      'amount', 'net',
+      'Total','TOTAL','grand total', 'total amount', 'amount due', 'total', 'jumlah',
+      'amount', 'net','总和',
     ];
 
     // 1) numbers on / right after a "total"-like line
@@ -121,7 +181,7 @@ class LocalReceiptParser implements ReceiptAiService {
   // ---------- receipt no ----------
   String? _receiptNo(String text) {
     final m = RegExp(
-      r'(?:receipt|invoice|inv|bill|doc(?:ument)?|trans(?:action)?)\s*(?:no|num|number|#)\.?\s*[:#]?\s*([A-Za-z0-9\-/]{4,})',
+      r'(?:receipt|invoice|Invoice No|Invoice No.|No.|inv|bill|doc(?:ument)?|trans(?:action)?)\s*(?:no|num|number|#)\.?\s*[:#]?\s*([A-Za-z0-9\-/]{4,})',
       caseSensitive: false,
     ).firstMatch(text);
     return m?.group(1);
