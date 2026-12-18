@@ -68,6 +68,10 @@ class HomePage extends StatelessWidget {
               Navigator.pushNamed(context, AppRoutes.bookingSchedule);
               break;
 
+            case 'Worker Workload':
+              Navigator.pushNamed(context, AppRoutes.workerWorkload);
+              break;
+
             case 'Payment Tracking':
               Navigator.pushNamed(context, AppRoutes.paymentTracking);
               break;
@@ -116,8 +120,7 @@ class HomePage extends StatelessWidget {
     );
   }
 
-
-// ------------------ WELCOME BANNER ------------------
+  // ------------------ WELCOME BANNER ------------------
 
   Widget _buildWelcomeBanner() {
     return Container(
@@ -217,8 +220,6 @@ class HomePage extends StatelessWidget {
     );
   }
 
-
-
   // ------------------ MAIN BUILD ------------------
 
   @override
@@ -233,17 +234,10 @@ class HomePage extends StatelessWidget {
         scrolledUnderElevation: 0,
         title: const Text(
           'HKMS',
-          style: TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.bold,
-          ),
+          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
         ),
         centerTitle: false,
-        actions: [
-          NotificationBell(
-            key: const Key('notification_bell'),
-          ),
-        ],
+        actions: [NotificationBell(key: const Key('notification_bell'))],
       ),
 
       // Dashboard content
@@ -264,8 +258,6 @@ class HomePage extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-
-
                     const SizedBox(height: 1),
 
                     // Eight module cards
@@ -274,12 +266,12 @@ class HomePage extends StatelessWidget {
                       physics: const NeverScrollableScrollPhysics(),
                       itemCount: modules.length,
                       gridDelegate:
-                      const SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: 2,
-                        crossAxisSpacing: 12,
-                        mainAxisSpacing: 12,
-                        childAspectRatio: 1.5,
-                      ),
+                          const SliverGridDelegateWithFixedCrossAxisCount(
+                            crossAxisCount: 2,
+                            crossAxisSpacing: 12,
+                            mainAxisSpacing: 12,
+                            childAspectRatio: 1.5,
+                          ),
                       itemBuilder: (context, index) {
                         return _buildModuleCard(context, modules[index]);
                       },

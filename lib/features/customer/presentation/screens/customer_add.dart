@@ -165,7 +165,7 @@ class _AddCustomerPageState extends ConsumerState<AddCustomerPage> {
           : null,
       preferredTime: _selectedType == CustomerType.regular
           ? '${_toDbTime(_startTime!).substring(0, 5)}-'
-          '${_toDbTime(_endTime!).substring(0, 5)}'
+                '${_toDbTime(_endTime!).substring(0, 5)}'
           : null,
       specialRequest: _selectedType == CustomerType.regular
           ? (_specialRequestController.text.trim().isEmpty
