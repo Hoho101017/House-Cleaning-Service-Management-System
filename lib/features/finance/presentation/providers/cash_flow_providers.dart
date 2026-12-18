@@ -30,9 +30,9 @@ final cashFlowYearDataProvider = FutureProvider.autoDispose<YearData>((ref) {
   return ref.watch(cashFlowRepositoryProvider).fetchYear(year);
 });
 
-enum CashFlowMode { monthly, annual }
+enum CashFlowMode { daily, monthly, annual }
 
-/// Monthly or Annual view (the admin chooses on the page).
+/// Monthly, Daily or Annual view (the admin chooses on the page).
 class CashFlowModeNotifier extends Notifier<CashFlowMode> {
   @override
   CashFlowMode build() => CashFlowMode.monthly;
@@ -50,3 +50,21 @@ final currentMonthNetProvider = FutureProvider.autoDispose<double>((ref) async {
   final data = await ref.watch(cashFlowRepositoryProvider).fetchYear(now.year);
   return data.months[now.month - 1].net;
 });
+
+/// The day shown in the Daily view (default = today, never in the future).
+/// Choosing a day also moves the month, so the right year is loaded.
+class CashFlowDayNotifier extends Notifier<DateTime> {
+  @override
+  DateTime build() {
+    final n = DateTime.now();
+    return DateTime(n.year, n.month, n.day);
+  }
+
+  void set(DateTime d) {
+    state = DateTime(d.year, d.month, d.day);
+    ref.read(cashFlowMonthProvider.notifier).set(d);
+  }
+}
+
+final cashFlowDayProvider =
+NotifierProvider<CashFlowDayNotifier, DateTime>(CashFlowDayNotifier.new);
