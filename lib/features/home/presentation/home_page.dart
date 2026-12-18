@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:housekeeping_management_system/core/named_routes/app_routes.dart';
 import 'package:housekeeping_management_system/core/widgets/notification_bell.dart';
+import 'package:housekeeping_management_system/features/bookings/presentation/screens/booking_schedule_screen.dart';
 
 class HomePage extends StatelessWidget {
   const HomePage({super.key});
@@ -23,10 +24,10 @@ class HomePage extends StatelessWidget {
   static const List<Map<String, dynamic>> modules = [
     {'title': 'Customer Profile', 'icon': Icons.people_alt_rounded},
     {'title': 'Worker Profile', 'icon': Icons.badge_rounded},
-    {'title': 'Booking & Scheduling', 'icon': Icons.calendar_month_rounded},
     {'title': 'Worker Workload', 'icon': Icons.work_history_rounded},
     {'title': 'Payment Tracking', 'icon': Icons.account_balance_wallet_rounded},
     {'title': 'Worker Salary', 'icon': Icons.payments_rounded},
+    {'title': 'Booking Schedule', 'icon': Icons.calendar_month_rounded},
     {'title': 'Business Expenses', 'icon': Icons.receipt_long_rounded},
     {'title': 'Monthly Cash Flow', 'icon': Icons.bar_chart_rounded},
   ];
@@ -64,8 +65,11 @@ class HomePage extends StatelessWidget {
               Navigator.pushNamed(context, AppRoutes.workerProfile);
               break;
 
-            case 'Booking & Scheduling':
-              Navigator.pushNamed(context, AppRoutes.bookingSchedule);
+            case 'Booking Schedule':
+              Navigator.pushNamed(
+                context,
+                AppRoutes.bookingScheduleWeekly,
+              );
               break;
 
             case 'Worker Workload':
@@ -76,6 +80,10 @@ class HomePage extends StatelessWidget {
               Navigator.pushNamed(context, AppRoutes.paymentTracking);
               break;
 
+            case 'Business Expenses':
+              Navigator.pushNamed(context, AppRoutes.businessExpenses);
+              break;
+
             default:
               _showMessage(context, '${module['title']} selected');
           }
@@ -83,12 +91,15 @@ class HomePage extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.all(14),
           child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
             crossAxisAlignment: CrossAxisAlignment.center,
+            mainAxisSize: MainAxisSize.min,
+
             children: [
               // Module icon
               Container(
-                width: 42,
-                height: 42,
+                width: 41,
+                height: 41,
                 decoration: BoxDecoration(
                   color: lightYellow,
                   borderRadius: BorderRadius.circular(14),
@@ -96,7 +107,7 @@ class HomePage extends StatelessWidget {
                 child: Icon(
                   module['icon'] as IconData,
                   color: primaryIndigo,
-                  size: 30,
+                  size: 29,
                 ),
               ),
 
@@ -112,6 +123,7 @@ class HomePage extends StatelessWidget {
                 ),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
               ),
             ],
           ),
@@ -222,11 +234,13 @@ class HomePage extends StatelessWidget {
 
   // ------------------ MAIN BUILD ------------------
 
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: backgroundColor,
 
+      // AppBar
       appBar: AppBar(
         backgroundColor: const Color(0xFF03152F),
         foregroundColor: Colors.white,
@@ -237,7 +251,9 @@ class HomePage extends StatelessWidget {
           style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
         ),
         centerTitle: false,
-        actions: [NotificationBell(key: const Key('notification_bell'))],
+        actions: [
+          NotificationBell(key: const Key('notification_bell')),
+        ],
       ),
 
       // Dashboard content
@@ -252,7 +268,7 @@ class HomePage extends StatelessWidget {
 
               const SizedBox(height: 25),
 
-              // Section heading and module cards
+              // Module cards
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: Column(
@@ -266,12 +282,12 @@ class HomePage extends StatelessWidget {
                       physics: const NeverScrollableScrollPhysics(),
                       itemCount: modules.length,
                       gridDelegate:
-                          const SliverGridDelegateWithFixedCrossAxisCount(
-                            crossAxisCount: 2,
-                            crossAxisSpacing: 12,
-                            mainAxisSpacing: 12,
-                            childAspectRatio: 1.5,
-                          ),
+                      const SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: 2,
+                        crossAxisSpacing: 12,
+                        mainAxisSpacing: 12,
+                        childAspectRatio: 1.5,
+                      ),
                       itemBuilder: (context, index) {
                         return _buildModuleCard(context, modules[index]);
                       },
@@ -285,6 +301,9 @@ class HomePage extends StatelessWidget {
           ),
         ),
       ),
+
+
     );
   }
+
 }

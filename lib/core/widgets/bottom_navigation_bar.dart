@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '/core/providers/navigation_provider.dart';
 import 'package:housekeeping_management_system/features/notifications/providers/notifications_provider.dart';
-
+import 'package:housekeeping_management_system/features/bookings/presentation/screens/create_booking_screen.dart';
 class BottomNavBar extends ConsumerWidget {
   const BottomNavBar({super.key});
 
@@ -38,71 +38,160 @@ class BottomNavBar extends ConsumerWidget {
       ),
       child: SafeArea(
         top: false,
+
         child: Row(
-          children: List.generate(items.length, (index) {
-            final isSelected = currentIndex == index;
-            final item = items[index];
+          children: [
+            // First two items: Home and Bookings
+            ...List.generate(2, (index) {
+              final isSelected = currentIndex == index;
+              final item = items[index];
 
-            return Expanded(
-              child: GestureDetector(
-                onTap: () {
-                  ref
-                      .read(navigationProvider.notifier)
-                      .changeTab(index);
+              return Expanded(
+                child: GestureDetector(
+                  onTap: () {
+                    ref.read(navigationProvider.notifier).changeTab(index);
 
-                  // Refresh notifications when Home is selected
-                  if (index == 0) {
-                    ref
-                        .read(notificationProvider.notifier)
-                        .refresh();
-                  }
-                },
-                behavior: HitTestBehavior.opaque,
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 200),
-                  curve: Curves.easeInOut,
-                  margin: const EdgeInsets.symmetric(horizontal: 3),
-                  padding: const EdgeInsets.symmetric(
-                    vertical: 9,
-                    horizontal: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: isSelected
-                        ? primaryIndigo
-                        : Colors.transparent,
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        isSelected ? item.$2 : item.$1,
-                        color: isSelected
-                            ? secondaryYellow
-                            : primaryIndigo,
-                        size: 23,
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        item.$3,
-                        maxLines: 1,
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: isSelected
-                              ? FontWeight.bold
-                              : FontWeight.w500,
+                    // Refresh notifications when Home is selected
+                    if (index == 0) {
+                      ref.read(notificationProvider.notifier).refresh();
+                    }
+                  },
+                  behavior: HitTestBehavior.opaque,
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 200),
+                    curve: Curves.easeInOut,
+                    margin: const EdgeInsets.symmetric(horizontal: 3),
+                    padding: const EdgeInsets.symmetric(
+                      vertical: 9,
+                      horizontal: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: isSelected
+                          ? primaryIndigo
+                          : Colors.transparent,
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          isSelected ? item.$2 : item.$1,
                           color: isSelected
                               ? secondaryYellow
                               : primaryIndigo,
+                          size: 20,
                         ),
+                        const SizedBox(height: 4),
+                        Text(
+                          item.$3,
+                          maxLines: 1,
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: isSelected
+                                ? FontWeight.bold
+                                : FontWeight.w500,
+                            color: isSelected
+                                ? secondaryYellow
+                                : primaryIndigo,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            }),
+
+            // Middle yellow Add Booking button
+            SizedBox(
+              width: 64,
+              height: 64,
+              child: Center(
+                child: GestureDetector(
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => const CreateBookingScreen(),
                       ),
-                    ],
+                    );
+                  },
+                  child: Container(
+                    width: 54,
+                    height: 54,
+                    decoration: const BoxDecoration(
+                      color: secondaryYellow,
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      Icons.add,
+                      color: primaryIndigo,
+                      size: 34,
+                    ),
                   ),
                 ),
               ),
-            );
-          }),
+            ),
+
+            // Last two items: Workload and Expenses
+            ...List.generate(2, (index) {
+              final actualIndex = index + 2;
+              final isSelected = currentIndex == actualIndex;
+              final item = items[actualIndex];
+
+              return Expanded(
+                child: GestureDetector(
+                  onTap: () {
+                    ref.read(navigationProvider.notifier).changeTab(actualIndex);
+                  },
+                  behavior: HitTestBehavior.opaque,
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 200),
+                    curve: Curves.easeInOut,
+                    margin: const EdgeInsets.symmetric(horizontal: 3),
+                    padding: const EdgeInsets.symmetric(
+                      vertical: 9,
+                      horizontal: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: isSelected
+                          ? primaryIndigo
+                          : Colors.transparent,
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          isSelected ? item.$2 : item.$1,
+                          color: isSelected
+                              ? secondaryYellow
+                              : primaryIndigo,
+                          size: 23,
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          item.$3,
+                          maxLines: 1,
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: isSelected
+                                ? FontWeight.bold
+                                : FontWeight.w500,
+                            color: isSelected
+                                ? secondaryYellow
+                                : primaryIndigo,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            }),
+          ],
         ),
+
       ),
     );
   }

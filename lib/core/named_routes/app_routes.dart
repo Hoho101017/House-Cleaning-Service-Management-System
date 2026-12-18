@@ -8,15 +8,17 @@ import '../../features/bookings/presentation/screens/booking_schedule_screen.dar
 import '../../features/workload/presentation/screens/workload_page.dart';
 import '../../features/payments/presentation/payment_tracking_page.dart';
 import '../../features/notifications/presentation/notifications_page.dart';
-
+import '../../features/finance/presentation/screens/expense_records_page.dart';
 class AppRoutes {
   static const home = '/';
   static const customerProfile = '/customer-profile';
   static const workerProfile = '/worker-profile';
-  static const bookingSchedule = '/booking-schedule';
+  static const bookingSchedule = '/booking-schedule';// Booking Schedule - Daily View
   static const workerWorkload = '/worker-workload';
   static const paymentTracking = '/payment-tracking';
   static const notifications = '/notifications';
+  static const businessExpenses='/expenses-records-page';
+  static const bookingScheduleWeekly = '/booking-schedule-weekly';// Booking Schedule - Weekly View
 
   static final Map<String, WidgetBuilder> routes = {
     home: (_) => AuthGate(signedInBuilder: (_) => const MainPage()),
@@ -26,5 +28,9 @@ class AppRoutes {
     workerWorkload: (_) => const WorkerWorkloadPage(),
     paymentTracking: (_) => const PaymentTrackingPage(),
     notifications: (_) => const NotificationsPage(),
+    businessExpenses: (_) => const ExpenseRecordsPage(),
+    bookingScheduleWeekly: (_) => const BookingTimetableScreen(
+      initialShowWeekly: true,
+    ),
   };
 }
