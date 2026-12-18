@@ -1,16 +1,69 @@
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/providers/navigation_provider.dart';
-import '../../../core/widgets/bottom_navigation_bar.dart';
+import '../../../../core/widgets/bottom_navigation_bar.dart';
+import '../../../../core/named_routes/app_routes.dart';
 
 import 'home_page.dart';
 import '../../bookings/presentation/screens/booking_schedule_screen.dart';
 import '../../workload/presentation/screens/workload_page.dart';
 import '../../finance/presentation/screens/expenses_page.dart';
 
+// This key allows the BottomNavBar to control the nested Navigator.
+final GlobalKey<NavigatorState> moduleNavigatorKey =
+GlobalKey<NavigatorState>();
+
 class MainPage extends ConsumerWidget {
   const MainPage({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return Scaffold(
+      // All module pages will open inside this Navigator.
+      body: Navigator(
+        key: moduleNavigatorKey,
+        initialRoute: '/main-tabs',
+
+        onGenerateRoute: (settings) {
+          // Display the four main navigation tabs.
+          if (settings.name == '/main-tabs') {
+            return MaterialPageRoute(
+              settings: settings,
+              builder: (_) => const MainTabsPage(),
+            );
+          }
+
+          // Open other modules inside the same Navigator.
+          final builder = AppRoutes.routes[settings.name];
+
+          if (builder != null && settings.name != AppRoutes.home) {
+            return MaterialPageRoute(
+              settings: settings,
+              builder: builder,
+            );
+          }
+
+          return MaterialPageRoute(
+            builder: (_) => const Scaffold(
+              body: Center(child: Text('Page not found')),
+            ),
+          );
+        },
+      ),
+
+      // Keep BottomNavBar outside the nested Navigator.
+      bottomNavigationBar: BottomNavBar(
+        navigatorKey: moduleNavigatorKey,
+      ),
+    );
+  }
+}
+
+// This widget displays the four main tabs.
+class MainTabsPage extends ConsumerWidget {
+  const MainTabsPage({super.key});
 
   static const List<Widget> _pages = [
     HomePage(),
@@ -23,9 +76,9 @@ class MainPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final currentIndex = ref.watch(navigationProvider);
 
-    return Scaffold(
-      body: IndexedStack(index: currentIndex, children: _pages),
-      bottomNavigationBar: const BottomNavBar(),
+    return IndexedStack(
+      index: currentIndex,
+      children: _pages,
     );
   }
 }

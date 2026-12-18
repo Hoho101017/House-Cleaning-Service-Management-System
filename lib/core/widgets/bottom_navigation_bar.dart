@@ -5,10 +5,30 @@ import '/core/providers/navigation_provider.dart';
 import 'package:housekeeping_management_system/features/notifications/providers/notifications_provider.dart';
 import 'package:housekeeping_management_system/features/bookings/presentation/screens/create_booking_screen.dart';
 class BottomNavBar extends ConsumerWidget {
-  const BottomNavBar({super.key});
+  const BottomNavBar({
+    super.key,
+    required this.navigatorKey,
+  });
+  // Receive the Nested Navigator key from MainPage.
+  final GlobalKey<NavigatorState> navigatorKey;
 
   static const Color primaryIndigo = Color(0xFF0D164F);
   static const Color secondaryYellow = Color(0xFFFBC02D);
+  // Return to the main tabs before changing navigation.
+  void _selectTab(WidgetRef ref, int index) {
+    // Remove the currently opened module pages.
+    navigatorKey.currentState?.popUntil(
+          (route) => route.settings.name == '/main-tabs',
+    );
+
+    // Change to the selected bottom navigation tab.
+    ref.read(navigationProvider.notifier).changeTab(index);
+
+    // Refresh notifications when Home is selected.
+    if (index == 0) {
+      ref.read(notificationProvider.notifier).refresh();
+    }
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -49,12 +69,7 @@ class BottomNavBar extends ConsumerWidget {
               return Expanded(
                 child: GestureDetector(
                   onTap: () {
-                    ref.read(navigationProvider.notifier).changeTab(index);
-
-                    // Refresh notifications when Home is selected
-                    if (index == 0) {
-                      ref.read(notificationProvider.notifier).refresh();
-                    }
+                    _selectTab(ref, index);
                   },
                   behavior: HitTestBehavior.opaque,
                   child: AnimatedContainer(
@@ -109,10 +124,12 @@ class BottomNavBar extends ConsumerWidget {
               child: Center(
                 child: GestureDetector(
                   onTap: () {
-                    Navigator.push(
-                      context,
+
+                    // Open Create Booking inside the Nested Navigator.
+                    navigatorKey.currentState?.push(
                       MaterialPageRoute(
-                        builder: (context) => const CreateBookingScreen(),
+                        settings: const RouteSettings(name: '/create-booking'),
+                        builder: (_) => const CreateBookingScreen(),
                       ),
                     );
                   },
@@ -142,7 +159,7 @@ class BottomNavBar extends ConsumerWidget {
               return Expanded(
                 child: GestureDetector(
                   onTap: () {
-                    ref.read(navigationProvider.notifier).changeTab(actualIndex);
+                    _selectTab(ref, actualIndex);
                   },
                   behavior: HitTestBehavior.opaque,
                   child: AnimatedContainer(
