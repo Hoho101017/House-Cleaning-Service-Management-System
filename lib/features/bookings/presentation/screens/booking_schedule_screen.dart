@@ -12,15 +12,13 @@ import '../widgets/booking_card.dart';
 import 'booking_details_screen.dart';
 import '../../../customer/presentation/screens/customer_detail.dart';
 import 'create_booking_screen.dart';
+import '../../../../core/named_routes/app_routes.dart';
 
 class BookingTimetableScreen extends ConsumerStatefulWidget {
   // Determine the initial view (Daily or Weekly).
   final bool initialShowWeekly;
 
-  const BookingTimetableScreen({
-    super.key,
-    this.initialShowWeekly = false,
-  });
+  const BookingTimetableScreen({super.key, this.initialShowWeekly = false});
 
   @override
   ConsumerState<BookingTimetableScreen> createState() =>
@@ -39,6 +37,10 @@ class _BookingTimetableScreenState
 
   DateTime selectedDate = DateTime.now();
   late bool showWeekly;
+  bool driverAssignmentMode = false;
+  bool isAssigningDrivers = false;
+  int? selectedDriverId;
+  final Set<DateTime> selectedDriverDates = {};
 
   @override
   void initState() {
@@ -144,10 +146,16 @@ class _BookingTimetableScreenState
   }
 
   Widget _buildContent(List<Booking> bookings) {
+    final displayedWeekBookings = bookings.where((booking) {
+      final start = _startOfWeek(selectedDate);
+      final end = start.add(const Duration(days: 6));
+      return !booking.serviceDate.isBefore(start) && booking.serviceDate.isBefore(end);
+    }).toList();
     return Column(
       children: [
         _buildViewSelector(),
         _buildDateHeader(),
+        if (showWeekly) _buildDriverAssignmentToolbar(displayedWeekBookings),
         Expanded(
           child: showWeekly
               ? _buildWeeklyView(bookings)
@@ -155,6 +163,118 @@ class _BookingTimetableScreenState
         ),
       ],
     );
+  }
+
+  Widget _buildDriverAssignmentToolbar(List<Booking> weekBookings) {
+    final driversAsync = ref.watch(workerProvider);
+    final dates = weekBookings
+        .map((booking) => DateTime(booking.serviceDate.year, booking.serviceDate.month, booking.serviceDate.day))
+        .toSet()
+        .toList()
+      ..sort();
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+      child: Column(children: [
+        Row(children: [
+          Expanded(
+            child: Text(driverAssignmentMode ? 'Select driver days' : '',
+                style: const TextStyle(color: primaryIndigo, fontWeight: FontWeight.w600)),
+          ),
+          if (!driverAssignmentMode)
+            TextButton.icon(
+              onPressed: () => setState(() {
+                driverAssignmentMode = true;
+                selectedDriverDates.clear();
+              }),
+              icon: const Icon(Icons.checklist),
+              label: const Text('Assign drivers'),
+            )
+          else ...[
+            TextButton(onPressed: isAssigningDrivers ? null : () => setState(() {
+              driverAssignmentMode = false;
+              selectedDriverDates.clear();
+            }), child: const Text('Cancel')),
+            FilledButton(
+              onPressed: isAssigningDrivers || selectedDriverDates.isEmpty || selectedDriverId == null
+                  ? null
+                  : () => _applyDriverAssignments(weekBookings),
+              child: isAssigningDrivers
+                  ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                  : const Text('Apply'),
+            ),
+          ],
+        ]),
+        if (driverAssignmentMode)
+          driversAsync.when(
+            loading: () => const LinearProgressIndicator(),
+            error: (error, _) => Text('Unable to load drivers: $error'),
+            data: (workers) {
+              final drivers = workers.where((worker) =>
+                  worker['Worker_Type']?.toString() == 'Driver' && worker['Is_Active'] == true).toList();
+              if (drivers.isEmpty) return const Text('No active drivers found.');
+              selectedDriverId ??= int.tryParse(drivers.first['Worker_ID'].toString());
+              return Column(children: [
+                DropdownButtonFormField<int>(
+                  value: selectedDriverId,
+                  decoration: const InputDecoration(labelText: 'Driver'),
+                  items: drivers.map((driver) => DropdownMenuItem<int>(
+                    value: (driver['Worker_ID'] as num).toInt(),
+                    child: Text(driver['Worker_Name']?.toString() ?? 'Driver'),
+                  )).toList(),
+                  onChanged: (id) => setState(() => selectedDriverId = id),
+                ),
+                Wrap(spacing: 4, children: dates.map((date) => FilterChip(
+                  label: Text('${_weekday(date)} ${date.day}/${date.month}'),
+                  selected: selectedDriverDates.contains(date),
+                  onSelected: (_) => setState(() {
+                    if (!selectedDriverDates.add(date)) selectedDriverDates.remove(date);
+                  }),
+                )).toList()),
+                Align(alignment: Alignment.centerLeft, child: Text(
+                  '${selectedDriverDates.length} day(s) selected',
+                  style: TextStyle(color: Colors.grey.shade700, fontSize: 12),
+                )),
+              ]);
+            },
+          ),
+      ]),
+    );
+  }
+
+  Future<void> _applyDriverAssignments(List<Booking> weekBookings) async {
+    final driverId = selectedDriverId;
+    if (driverId == null) return;
+    setState(() => isAssigningDrivers = true);
+    final repository = ref.read(bookingRepositoryProvider);
+    var assigned = 0;
+    try {
+      final chosen = weekBookings.where((booking) => selectedDriverDates.any((date) => _sameDay(date, booking.serviceDate))).toList()
+        ..sort((a, b) => a.serviceDate.compareTo(b.serviceDate));
+      for (final booking in chosen) {
+        if (booking.workerIds.contains(driverId)) continue;
+        await repository.addWorkerToBooking(
+          bookingId: booking.bookingId,
+          workerId: driverId,
+          serviceDate: booking.serviceDate,
+          serviceTime: booking.serviceTime,
+        );
+        assigned++;
+      }
+      ref.invalidate(bookingProvider);
+      if (!mounted) return;
+      setState(() {
+        driverAssignmentMode = false;
+        selectedDriverDates.clear();
+      });
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Driver assigned to $assigned booking(s).')));
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Assignment stopped after $assigned booking(s): $error')),
+      );
+    } finally {
+      if (mounted) setState(() => isAssigningDrivers = false);
+    }
   }
 
   Widget _buildViewSelector() {
@@ -406,6 +526,8 @@ class _BookingTimetableScreenState
   }) {
     final today = DateTime.now();
     final isToday = _sameDay(date, today);
+    final hasBookings = morningBookings.isNotEmpty || afternoonBookings.isNotEmpty;
+    final normalizedDate = DateTime(date.year, date.month, date.day);
 
     return Container(
       width: exportMode ? 180 : 190,
@@ -428,6 +550,28 @@ class _BookingTimetableScreenState
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (driverAssignmentMode && !exportMode)
+            CheckboxListTile(
+              dense: true,
+              contentPadding: const EdgeInsets.symmetric(horizontal: 6),
+              controlAffinity: ListTileControlAffinity.leading,
+              title: Text(
+                selectedDriverDates.contains(normalizedDate)
+                    ? 'Driver selected'
+                    : 'Assign driver',
+                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+              ),
+              value: selectedDriverDates.contains(normalizedDate),
+              onChanged: hasBookings
+                  ? (checked) => setState(() {
+                      if (checked == true) {
+                        selectedDriverDates.add(normalizedDate);
+                      } else {
+                        selectedDriverDates.remove(normalizedDate);
+                      }
+                    })
+                  : null,
+            ),
           // Day and date heading.
           Container(
             padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
@@ -640,7 +784,7 @@ class _BookingTimetableScreenState
                             ),
                             const SizedBox(height: 3),
                             Text(
-                              booking.workerName ?? 'No worker assigned',
+                              booking.workerNamesDisplay,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
