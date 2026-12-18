@@ -935,10 +935,10 @@ class _CreateBookingScreenState extends ConsumerState<CreateBookingScreen> {
         );
 
         // Assign the same worker to the second booking
-        if (workerId != null) {
-          await repository.assignWorker(
+        if (workerIds.isNotEmpty) {
+          await repository.assignWorkers(
             bookingId: secondBookingId,
-            workerId: workerId,
+            workerIds: workerIds,
             serviceDate: finalServiceDate,
             serviceTime: secondBookingTime,
             assignmentHours: secondAssignmentHours,
