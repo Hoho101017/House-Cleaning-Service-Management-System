@@ -25,6 +25,15 @@ class MainPage extends ConsumerWidget {
       body: Navigator(
         key: moduleNavigatorKey,
         initialRoute: '/main-tabs',
+        // Avoid Flutter synthesizing a '/' route before '/main-tabs'. That
+        // route is not part of this nested navigator and would show Page not
+        // found when the back button pops the tab root.
+        onGenerateInitialRoutes: (navigator, initialRoute) => [
+          MaterialPageRoute(
+            settings: const RouteSettings(name: '/main-tabs'),
+            builder: (_) => const MainTabsPage(),
+          ),
+        ],
 
         onGenerateRoute: (settings) {
           // Display the four main navigation tabs.

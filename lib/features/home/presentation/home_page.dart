@@ -92,6 +92,10 @@ class HomePage extends ConsumerWidget {
               Navigator.pushNamed(context, AppRoutes.monthlyCashFlow);
               break;
 
+            case 'Worker Salary':
+              Navigator.pushNamed(context, AppRoutes.workerSalary);
+              break;
+
             default:
               _showMessage(context, '${module['title']} selected');
           }
