@@ -16,8 +16,12 @@ class Booking {
 
   /*worker's information will be nullable
   if admin has created a booking but does not want to assign worker first*/
-  final int? workerId;
-  final String? workerName;
+  final List<int> workerIds; //multiple workers
+  final List<String> workerNames;
+
+  // Helper getter for displaying names in cards/details
+  String get workerNamesDisplay =>
+      workerNames.isEmpty ? 'Not assigned' : workerNames.join(', ');
 
   Booking({
     required this.bookingId,
@@ -31,8 +35,8 @@ class Booking {
     this.additionalNotes,
     required this.customerName,
     required this.customerPhone,
-    this.workerId,
-    this.workerName,
+    this.workerIds = const [],
+    this.workerNames = const [],
   });
 
   factory Booking.fromMap(Map<String, dynamic> map) {
@@ -48,21 +52,28 @@ class Booking {
 
     // Retrieve assignment information (supports Map or List)
     final assignmentData = map['Assignment'];
+    final List<int> workerIds = [];
+    final List<String> workerNames = [];
 
-    Map<String, dynamic>? assignment;
-
-    if (assignmentData is List && assignmentData.isNotEmpty) {
-      assignment = Map<String, dynamic>.from(assignmentData.first);
-    } else if (assignmentData is Map) {
-      assignment = Map<String, dynamic>.from(assignmentData);
+    void addAssignment(Map<String, dynamic> assignment) {
+      if (assignment['Worker_ID'] != null) {
+        workerIds.add((assignment['Worker_ID'] as num).toInt());
+      }
+      final workerData = assignment['Worker'];
+      if (workerData is Map && workerData['Worker_Name'] != null) {
+        workerNames.add(workerData['Worker_Name'].toString());
+      }
     }
 
-    // Retrieve worker information
-    final workerData = assignment?['Worker'];
-
-    final Map<String, dynamic>? worker = workerData is Map
-        ? Map<String, dynamic>.from(workerData)
-        : null;
+    if (assignmentData is List) {
+      for (final item in assignmentData) {
+        if (item is Map) {
+          addAssignment(Map<String, dynamic>.from(item));
+        }
+      }
+    } else if (assignmentData is Map) {
+      addAssignment(Map<String, dynamic>.from(assignmentData));
+    }
 
     return Booking(
       bookingId: (map['Booking_ID'] as num).toInt(),
@@ -76,10 +87,8 @@ class Booking {
       additionalNotes: map['Additional_Notes']?.toString(),
       customerName: customer['Customer_Name']?.toString() ?? '',
       customerPhone: customer['Customer_Phone']?.toString() ?? '',
-      workerId: assignment?['Worker_ID'] == null
-          ? null
-          : (assignment!['Worker_ID'] as num).toInt(),
-      workerName: worker?['Worker_Name']?.toString(),
+      workerIds: workerIds,
+      workerNames: workerNames,
     );
   }
 }

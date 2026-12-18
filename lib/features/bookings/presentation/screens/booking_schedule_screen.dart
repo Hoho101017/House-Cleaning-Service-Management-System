@@ -17,10 +17,7 @@ class BookingTimetableScreen extends ConsumerStatefulWidget {
   // Determine the initial view (Daily or Weekly).
   final bool initialShowWeekly;
 
-  const BookingTimetableScreen({
-    super.key,
-    this.initialShowWeekly = false,
-  });
+  const BookingTimetableScreen({super.key, this.initialShowWeekly = false});
 
   @override
   ConsumerState<BookingTimetableScreen> createState() =>
@@ -640,7 +637,7 @@ class _BookingTimetableScreenState
                             ),
                             const SizedBox(height: 3),
                             Text(
-                              booking.workerName ?? 'No worker assigned',
+                              booking.workerNamesDisplay,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
