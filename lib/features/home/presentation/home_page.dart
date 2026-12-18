@@ -1,9 +1,13 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
+import 'package:housekeeping_management_system/core/providers/navigation_provider.dart';
+import 'package:housekeeping_management_system/features/finance/presentation/providers/cash_flow_providers.dart';
 import 'package:housekeeping_management_system/core/named_routes/app_routes.dart';
 import 'package:housekeeping_management_system/core/widgets/notification_bell.dart';
 import 'package:housekeeping_management_system/features/bookings/presentation/screens/booking_schedule_screen.dart';
 
-class HomePage extends StatelessWidget {
+class HomePage extends ConsumerWidget {
   const HomePage({super.key});
 
   // ------------------ COLOUR THEME ------------------
@@ -84,6 +88,10 @@ class HomePage extends StatelessWidget {
               Navigator.pushNamed(context, AppRoutes.businessExpenses);
               break;
 
+            case 'Monthly Cash Flow':
+              Navigator.pushNamed(context, AppRoutes.monthlyCashFlow);
+              break;
+
             default:
               _showMessage(context, '${module['title']} selected');
           }
@@ -134,7 +142,15 @@ class HomePage extends StatelessWidget {
 
   // ------------------ WELCOME BANNER ------------------
 
-  Widget _buildWelcomeBanner() {
+  Widget _buildWelcomeBanner(WidgetRef ref) {
+    // This month's net profit = paid income - (business expenses + salaries)
+    final netAsync = ref.watch(currentMonthNetProvider);
+    final amountText = netAsync.when(
+      data: (v) => NumberFormat('#,##0.00').format(v),
+      loading: () => '...',
+      error: (_, __) => '--',
+    );
+
     return Container(
       width: double.infinity,
       height: 205,
@@ -213,8 +229,19 @@ class HomePage extends StatelessWidget {
                     // Welcome description
                     ConstrainedBox(
                       constraints: const BoxConstraints(maxWidth: 225),
-                      child: Text(
-                        'Manage your housekeeping business with ease.',
+                      child: Text.rich(
+                        TextSpan(
+                          text: 'Your monthly net profit : RM ',
+                          children: [
+                            TextSpan(
+                              text: amountText,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                                color: secondaryYellow,
+                              ),
+                            ),
+                          ],
+                        ),
                         style: TextStyle(
                           color: Colors.white.withValues(alpha: 0.92),
                           fontSize: 12,
@@ -236,7 +263,12 @@ class HomePage extends StatelessWidget {
 
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    // Re-read the profit figure whenever the Home tab is opened.
+    ref.listen<int>(navigationProvider, (prev, next) {
+      if (next == 0 && prev != 0) ref.invalidate(currentMonthNetProvider);
+    });
+
     return Scaffold(
       backgroundColor: backgroundColor,
 
@@ -264,7 +296,7 @@ class HomePage extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // Welcome banner
-              _buildWelcomeBanner(),
+              _buildWelcomeBanner(ref),
 
               const SizedBox(height: 25),
 

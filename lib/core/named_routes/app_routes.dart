@@ -9,6 +9,7 @@ import '../../features/workload/presentation/screens/workload_page.dart';
 import '../../features/payments/presentation/payment_tracking_page.dart';
 import '../../features/notifications/presentation/notifications_page.dart';
 import '../../features/finance/presentation/screens/expense_records_page.dart';
+import '../../features/finance/presentation/screens/monthly_cash_flow_page.dart';
 class AppRoutes {
   static const home = '/';
   static const customerProfile = '/customer-profile';
@@ -19,6 +20,7 @@ class AppRoutes {
   static const notifications = '/notifications';
   static const businessExpenses='/expenses-records-page';
   static const bookingScheduleWeekly = '/booking-schedule-weekly';// Booking Schedule - Weekly View
+  static const monthlyCashFlow = '/monthly-cash-flow';
 
   static final Map<String, WidgetBuilder> routes = {
     home: (_) => AuthGate(signedInBuilder: (_) => const MainPage()),
@@ -32,5 +34,6 @@ class AppRoutes {
     bookingScheduleWeekly: (_) => const BookingTimetableScreen(
       initialShowWeekly: true,
     ),
+    monthlyCashFlow: (_) => const MonthlyCashFlowPage(),
   };
 }
