@@ -132,34 +132,132 @@ class _CreateBookingScreenState extends ConsumerState<CreateBookingScreen> {
           _sectionTitle('Customer Information'),
           const SizedBox(height: 12),
 
-          DropdownButtonFormField<int>(
-            initialValue: selectedCustomer,
-            isExpanded: true,
-            decoration: _decoration('Select Customer', Icons.person_outline),
-            items: customers.map((customer) {
-              return DropdownMenuItem<int>(
-                value: (customer['Customer_ID'] as num).toInt(),
-                child: Text(
-                  customer['Customer_Name']?.toString() ?? 'Unnamed Customer',
-                ),
-              );
-            }).toList(),
-            onChanged: (value) {
-              setState(() {
-                selectedCustomer = value;
+          Autocomplete<Map<String, dynamic>>(
+            displayStringForOption: (customer) =>
+            customer['Customer_Name']?.toString() ?? 'Unnamed Customer',
 
-                if (value != null) {
-                  final customer = customers.firstWhere(
-                    (item) => (item['Customer_ID'] as num).toInt() == value,
-                  );
+            // Search customer function
+            optionsBuilder: (TextEditingValue textEditingValue) {
+              final query = textEditingValue.text.trim().toLowerCase();
 
-                  _addressController.text =
-                      customer['Customer_Address']?.toString() ?? '';
-                }
+              if (query.isEmpty) {
+                return customers;
+              }
+
+              // Search customer using name or phone number
+              return customers.where((customer) {
+                final name = customer['Customer_Name']
+                    ?.toString()
+                    .toLowerCase() ??
+                    '';
+
+                final phone = customer['Customer_Phone']
+                    ?.toString()
+                    .toLowerCase() ??
+                    '';
+
+                return name.contains(query) || phone.contains(query);
               });
             },
-            validator: (value) =>
-                value == null ? 'Please select a customer' : null,
+
+            onSelected: (customer) {
+              final customerId =
+              (customer['Customer_ID'] as num).toInt();
+
+              setState(() {
+                selectedCustomer = customerId;
+
+                _addressController.text =
+                    customer['Customer_Address']?.toString() ?? '';
+              });
+            },
+
+            fieldViewBuilder: (
+                context,
+                controller,
+                focusNode,
+                onFieldSubmitted,
+                ) {
+              final selected = customers.where(
+                    (customer) =>
+                (customer['Customer_ID'] as num).toInt() ==
+                    selectedCustomer,
+              );
+
+              if (selected.isNotEmpty && controller.text.isEmpty) {
+                controller.text =
+                    selected.first['Customer_Name']?.toString() ?? '';
+              }
+
+              return TextFormField(
+                controller: controller,
+                focusNode: focusNode,
+                decoration: _decoration(
+                  'Select Customer',
+                  Icons.person_outline,
+                ).copyWith(
+                  hintText: 'Search name or phone number',
+                  suffixIcon: const Icon(Icons.search),
+                ),
+                validator: (_) =>
+                selectedCustomer == null
+                    ? 'Please select a customer'
+                    : null,
+              );
+            },
+
+            optionsViewBuilder: (context, onSelected, options) {
+              return Align(
+                alignment: Alignment.topLeft,
+                child: Material(
+                  elevation: 4,
+                  borderRadius: BorderRadius.circular(12),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      maxHeight: 280,
+                    ),
+                    child: ListView.builder(
+                      padding: EdgeInsets.zero,
+                      shrinkWrap: true,
+                      itemCount: options.length,
+                      itemBuilder: (context, index) {
+                        final customer = options.elementAt(index);
+
+                        // Options contain customer name and phone number
+                        final name = customer['Customer_Name']
+                            ?.toString() ??
+                            'Unnamed Customer';
+
+                        final phone = customer['Customer_Phone']
+                            ?.toString() ??
+                            'No phone number';
+
+                        return ListTile(
+                          leading: const Icon(
+                            Icons.person_outline,
+                            color: primaryIndigo,
+                          ),
+                          title: Text(
+                            name,
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          subtitle: Text(
+                            phone,
+                            style: TextStyle(
+                              color: Colors.grey.shade600,
+                              fontSize: 13,
+                            ),
+                          ),
+                          onTap: () => onSelected(customer),
+                        );
+                      },
+                    ),
+                  ),
+                ),
+              );
+            },
           ),
 
           const SizedBox(height: 24),

@@ -1,11 +1,7 @@
 import 'package:housekeeping_management_system/features/authentication/presentation/screens/auth_gate.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../features/home/presentation/home_page.dart';
 import '../../features/home/presentation/main_page.dart';
-import '../../features/authentication/presentation/screens/auth_gate.dart';
-import '../../features/authentication/presentation/screens/login_page.dart';
-import '../../features/authentication/presentation/screens/signup_page.dart';
 import '../../features/customer/presentation/screens/customer_profile.dart';
 import '../../features/worker/presentation/screens/worker_profile.dart';
 import '../../features/bookings/presentation/screens/booking_schedule_screen.dart';
