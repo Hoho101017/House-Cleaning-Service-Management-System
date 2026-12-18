@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../customer/presentation/screens/customer_add.dart';
+import '../../../customer/providers/customer_provider.dart';
 import '../../data/booking.dart';
 import '../../providers/booking_provider.dart';
 
@@ -143,7 +144,11 @@ class _CreateBookingScreenState extends ConsumerState<CreateBookingScreen> {
                   );
 
                   if (result == true) {
-                    ref.invalidate(bookingProvider);
+                    // Refresh the customer list immediately after successful insertion
+                    ref.invalidate(customerProvider);
+
+                    // also refresh the customer management list.
+                    ref.invalidate(customerListProvider);
                   }
                 },
               ),

@@ -26,12 +26,12 @@ class HomePage extends ConsumerWidget {
   // ------------------ DASHBOARD MODULES ------------------
 
   static const List<Map<String, dynamic>> modules = [
+    {'title': 'Booking Schedule', 'icon': Icons.calendar_month_rounded},
+    {'title': 'Worker Workload', 'icon': Icons.work_history_rounded},
     {'title': 'Customer Profile', 'icon': Icons.people_alt_rounded},
     {'title': 'Worker Profile', 'icon': Icons.badge_rounded},
-    {'title': 'Worker Workload', 'icon': Icons.work_history_rounded},
     {'title': 'Payment Tracking', 'icon': Icons.account_balance_wallet_rounded},
     {'title': 'Worker Salary', 'icon': Icons.payments_rounded},
-    {'title': 'Booking Schedule', 'icon': Icons.calendar_month_rounded},
     {'title': 'Business Expenses', 'icon': Icons.receipt_long_rounded},
     {'title': 'Monthly Cash Flow', 'icon': Icons.bar_chart_rounded},
   ];
