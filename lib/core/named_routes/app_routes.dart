@@ -13,11 +13,12 @@ class AppRoutes {
   static const home = '/';
   static const customerProfile = '/customer-profile';
   static const workerProfile = '/worker-profile';
-  static const bookingSchedule = '/booking-schedule';
+  static const bookingSchedule = '/booking-schedule';// Booking Schedule - Daily View
   static const workerWorkload = '/worker-workload';
   static const paymentTracking = '/payment-tracking';
   static const notifications = '/notifications';
   static const businessExpenses='/expenses-records-page';
+  static const bookingScheduleWeekly = '/booking-schedule-weekly';// Booking Schedule - Weekly View
 
   static final Map<String, WidgetBuilder> routes = {
     home: (_) => AuthGate(signedInBuilder: (_) => const MainPage()),
@@ -28,5 +29,8 @@ class AppRoutes {
     paymentTracking: (_) => const PaymentTrackingPage(),
     notifications: (_) => const NotificationsPage(),
     businessExpenses: (_) => const ExpenseRecordsPage(),
+    bookingScheduleWeekly: (_) => const BookingTimetableScreen(
+      initialShowWeekly: true,
+    ),
   };
 }

@@ -14,7 +14,13 @@ import '../../../customer/presentation/screens/customer_detail.dart';
 import 'create_booking_screen.dart';
 
 class BookingTimetableScreen extends ConsumerStatefulWidget {
-  const BookingTimetableScreen({super.key});
+  // Determine the initial view (Daily or Weekly).
+  final bool initialShowWeekly;
+
+  const BookingTimetableScreen({
+    super.key,
+    this.initialShowWeekly = false,
+  });
 
   @override
   ConsumerState<BookingTimetableScreen> createState() =>
@@ -32,7 +38,13 @@ class _BookingTimetableScreenState
   final ScreenshotController _screenshotController = ScreenshotController();
 
   DateTime selectedDate = DateTime.now();
-  bool showWeekly = false;
+  late bool showWeekly;
+
+  @override
+  void initState() {
+    super.initState();
+    showWeekly = widget.initialShowWeekly;
+  }
 
   @override
   Widget build(BuildContext context) {
