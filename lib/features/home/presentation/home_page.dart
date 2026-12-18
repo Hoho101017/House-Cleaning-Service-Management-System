@@ -279,7 +279,7 @@ class HomePage extends ConsumerWidget {
         elevation: 0,
         scrolledUnderElevation: 0,
         title: const Text(
-          'HKMS',
+          'Madam Housekeeping',
           style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
         ),
         centerTitle: false,
@@ -318,7 +318,7 @@ class HomePage extends ConsumerWidget {
                         crossAxisCount: 2,
                         crossAxisSpacing: 12,
                         mainAxisSpacing: 12,
-                        childAspectRatio: 1.5,
+                        childAspectRatio: 1.3,
                       ),
                       itemBuilder: (context, index) {
                         return _buildModuleCard(context, modules[index]);
