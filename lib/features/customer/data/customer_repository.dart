@@ -107,7 +107,7 @@ CustomerDetail _detailFromRow(Map<String, dynamic> row) {
     phone: row['Customer_Phone'] as String,
     address: (row['Customer_Address'] as String?) ?? '',
     type: CustomerType.fromCode(row['Customer_Type'] as String),
-    referralSource: normal?['Refferal_Source'] as String?,
+    referralSource: normal?['Referral_Source'] as String?,
     serviceFrequency: regular?['Service_Frequency'] as String?,
     preferredDay: regular?['Preferred_Day'] as String?,
     preferredTime: regular?['Preferred_Time'] as String?,

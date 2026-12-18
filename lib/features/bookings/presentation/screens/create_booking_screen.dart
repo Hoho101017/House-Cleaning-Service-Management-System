@@ -1,5 +1,3 @@
-// import '../../data/booking_repository.dart';
-
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -67,6 +65,7 @@ class _CreateBookingScreenState extends ConsumerState<CreateBookingScreen> {
   String? selectedPaymentMethod;
   double? selectedPresetPrice = 80;
   bool isSaving = false;
+  bool isFullDay = false;
 
   //for the purpose to display available workers in the list
   List<Map<String, dynamic>> availableWorkers = [];
@@ -346,9 +345,13 @@ class _CreateBookingScreenState extends ConsumerState<CreateBookingScreen> {
                 ),
 
             onChanged: (_) {
-              setState(() {});
+              setState(() {
+                if (!canBookFullDay) {
+                  isFullDay = false;
+                }
+              });
 
-              loadAvailableWorkers(); //refresh the worker list
+              loadAvailableWorkers();
             },
 
             validator: (value) {
@@ -365,6 +368,36 @@ class _CreateBookingScreenState extends ConsumerState<CreateBookingScreen> {
           ),
 
           const SizedBox(height: 10),
+
+          if (canBookFullDay) ...[
+            const SizedBox(height: 8),
+
+            CheckboxListTile(
+              contentPadding: EdgeInsets.zero,
+              activeColor: secondaryYellow,
+              title: const Text(
+                'Full Day Booking',
+                style: TextStyle(
+                  fontWeight: FontWeight.w600,
+                  color: primaryIndigo,
+                ),
+              ),
+              subtitle: Text(
+                'Also create a booking for the '
+                    '${otherSession == '13:00-17:00' ? 'afternoon' : 'morning'} session.',
+              ),
+              value: isFullDay,
+              onChanged: (value) {
+                setState(() {
+                  isFullDay = value ?? false;
+                });
+
+                loadAvailableWorkers();
+              },
+            ),
+          ],
+
+          const SizedBox(height: 16),
 
           Builder(
             builder: (context) {
@@ -701,15 +734,27 @@ class _CreateBookingScreenState extends ConsumerState<CreateBookingScreen> {
       for (final worker in allWorkers) {
         final workerId = (worker['Worker_ID'] as num).toInt();
 
-        final available = await repository.isWorkerAvailable(
+        // Check availability for the selected session
+        final firstSessionAvailable = await repository.isWorkerAvailable(
           workerId: workerId,
           serviceDate: selectedDate,
           serviceTime: serviceTime,
         );
 
-        if (available) {
-          filteredWorkers.add(worker);
+        if (!firstSessionAvailable) continue;
+
+        // If Full Day is selected, also check the other session
+        if (isFullDay) {
+          final secondSessionAvailable = await repository.isWorkerAvailable(
+            workerId: workerId,
+            serviceDate: selectedDate,
+            serviceTime: otherSession,
+          );
+
+          if (!secondSessionAvailable) continue;
         }
+
+        filteredWorkers.add(worker);
       }
 
       if (!mounted || requestId != _workerLoadRequest) return;
@@ -780,8 +825,28 @@ class _CreateBookingScreenState extends ConsumerState<CreateBookingScreen> {
     }
   }
 
+  bool get canBookFullDay {
+    final time = _serviceTimeController.text.trim();
+
+    return time == '08:00-12:00' || time == '13:00-17:00';
+  }
+
+  String get otherSession {
+    final time = _serviceTimeController.text.trim();
+
+    if (time == '08:00-12:00') {
+      return '13:00-17:00';
+    }
+
+    if (time == '13:00-17:00') {
+      return '08:00-12:00';
+    }
+
+    return '';
+  }
+
   Future<void> _saveBooking() async {
-    // Prevent this method from running more than once.
+    // Prevent this method from running more than once
     if (isSaving) return;
 
     if (!_formKey.currentState!.validate()) return;
@@ -820,14 +885,14 @@ class _CreateBookingScreenState extends ConsumerState<CreateBookingScreen> {
         finalServiceTime,
       );
 
-      // Step 1: Create payment.
+      // Create payment
       final paymentId = await repository.createPayment(
         paymentDate: finalPaymentDate,
         paymentMethod: finalPaymentMethod,
         paymentStatus: selectedPaymentStatus,
       );
 
-      // Step 2: Create ONE booking using the final selected date and session.
+      // Create the first booking
       final bookingId = await repository.createBooking(
         customerId: customerId,
         paymentId: paymentId,
@@ -838,7 +903,7 @@ class _CreateBookingScreenState extends ConsumerState<CreateBookingScreen> {
         additionalNotes: finalNotes,
       );
 
-      // Step 3: Assign worker if selected.
+      // Assign worker to the first booking if selected
       if (workerId != null) {
         await repository.assignWorker(
           bookingId: bookingId,
@@ -847,6 +912,37 @@ class _CreateBookingScreenState extends ConsumerState<CreateBookingScreen> {
           serviceTime: finalServiceTime,
           assignmentHours: assignmentHours,
         );
+      }
+
+      // Create the second booking if Full Day is selected
+      if (isFullDay) {
+        final secondBookingTime = otherSession;
+
+        // Calculate assignment hours for the second session
+        final secondAssignmentHours =
+        repository.calculateAssignmentHours(secondBookingTime);
+
+        // Create another booking with the same details
+        final secondBookingId = await repository.createBooking(
+          customerId: customerId,
+          paymentId: paymentId,
+          serviceDate: finalServiceDate,
+          serviceTime: secondBookingTime,
+          servicePrice: finalServicePrice,
+          serviceAddress: finalServiceAddress,
+          additionalNotes: finalNotes,
+        );
+
+        // Assign the same worker to the second booking
+        if (workerId != null) {
+          await repository.assignWorker(
+            bookingId: secondBookingId,
+            workerId: workerId,
+            serviceDate: finalServiceDate,
+            serviceTime: secondBookingTime,
+            assignmentHours: secondAssignmentHours,
+          );
+        }
       }
 
       ref.invalidate(bookingProvider);
