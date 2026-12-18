@@ -103,9 +103,10 @@ class _AddCustomerPageState extends ConsumerState<AddCustomerPage> {
     }
   }
 
+  // Time in the format HH:MM
   String _toDbTime(TimeOfDay time) {
     return '${time.hour.toString().padLeft(2, '0')}:'
-        '${time.minute.toString().padLeft(2, '0')}:00';
+        '${time.minute.toString().padLeft(2, '0')}';
   }
 
   Future<void> _addCustomer() async {
