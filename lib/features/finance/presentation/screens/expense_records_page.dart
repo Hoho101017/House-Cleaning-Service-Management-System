@@ -41,7 +41,10 @@ class ExpenseRecordsPage extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Business Expenses'),
+        title: const Text(
+          'Business Expenses',
+          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+        ),
         backgroundColor: _indigo,
         foregroundColor: Colors.white,
       ),
