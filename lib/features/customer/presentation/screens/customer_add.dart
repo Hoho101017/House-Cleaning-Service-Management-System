@@ -31,15 +31,12 @@ class _AddCustomerPageState extends ConsumerState<AddCustomerPage> {
 
   String? _serviceFrequency;
   String? _preferredDay;
-  String? _preferredTime;
+
+  // Allow admin to set regular customer's preferred time
+  TimeOfDay? _startTime;
+  TimeOfDay? _endTime;
 
   bool _isLoading = false;
-
-  // only two time slot
-  static const Map<String, String> _timeSlots = {
-    '08:00:00': '8:00 AM - 12:00 PM',
-    '13:00:00': '1:00 PM - 5:00 PM',
-  };
 
   @override
   void dispose() {
@@ -78,9 +75,38 @@ class _AddCustomerPageState extends ConsumerState<AddCustomerPage> {
 
       // Reset type-specific selections when changing customer type
       _serviceFrequency = null;
-      _preferredDay = null;
-      _preferredTime = null;
+      _startTime = null;
+      _endTime = null;
     });
+  }
+
+  // Allow admin to pick time for preferred service start and end time
+  Future<void> _pickStartTime() async {
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: _startTime ?? const TimeOfDay(hour: 9, minute: 0),
+    );
+
+    if (picked != null) {
+      setState(() => _startTime = picked);
+    }
+  }
+
+  Future<void> _pickEndTime() async {
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: _endTime ?? const TimeOfDay(hour: 12, minute: 0),
+    );
+
+    if (picked != null) {
+      setState(() => _endTime = picked);
+    }
+  }
+
+  // Time in the format HH:MM
+  String _toDbTime(TimeOfDay time) {
+    return '${time.hour.toString().padLeft(2, '0')}:'
+        '${time.minute.toString().padLeft(2, '0')}';
   }
 
   Future<void> _addCustomer() async {
@@ -94,6 +120,30 @@ class _AddCustomerPageState extends ConsumerState<AddCustomerPage> {
         const SnackBar(content: Text('Please enter a valid default price.')),
       );
       return;
+    }
+
+    if (_selectedType == CustomerType.regular) {
+      if (_startTime == null || _endTime == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Please select both start and end times.'),
+          ),
+        );
+        return;
+      }
+
+      final startMinutes = _startTime!.hour * 60 + _startTime!.minute;
+
+      final endMinutes = _endTime!.hour * 60 + _endTime!.minute;
+
+      if (endMinutes <= startMinutes) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('End time must be later than start time.'),
+          ),
+        );
+        return;
+      }
     }
 
     final customer = CustomerDetail(
@@ -114,7 +164,8 @@ class _AddCustomerPageState extends ConsumerState<AddCustomerPage> {
           ? _preferredDay
           : null,
       preferredTime: _selectedType == CustomerType.regular
-          ? _preferredTime
+          ? '${_toDbTime(_startTime!).substring(0, 5)}-'
+          '${_toDbTime(_endTime!).substring(0, 5)}'
           : null,
       specialRequest: _selectedType == CustomerType.regular
           ? (_specialRequestController.text.trim().isEmpty
@@ -305,26 +356,64 @@ class _AddCustomerPageState extends ConsumerState<AddCustomerPage> {
                   ),
                   const SizedBox(height: 16),
 
-                  DropdownButtonFormField<String>(
-                    initialValue: _preferredTime,
-                    decoration: _decoration('Preferred Time Slot'),
-                    hint: const Text('Select preferred time slot'),
-                    items: _timeSlots.entries.map((slot) {
-                      return DropdownMenuItem(
-                        value: slot.key,
-                        child: Text(slot.value),
-                      );
-                    }).toList(),
-                    validator: (value) {
-                      if (value == null) {
-                        return 'Please select a preferred time slot';
-                      }
-                      return null;
-                    },
-                    onChanged: (value) {
-                      setState(() => _preferredTime = value);
-                    },
+                  // Preferred start and end Time
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // Start time
+                      InkWell(
+                        borderRadius: BorderRadius.circular(12),
+                        onTap: _pickStartTime,
+                        child: InputDecorator(
+                          decoration: _decoration('Start Time').copyWith(
+                            suffixIcon: const Icon(
+                              Icons.schedule_rounded,
+                              color: _primaryIndigo,
+                            ),
+                          ),
+                          child: Text(
+                            _startTime == null
+                                ? 'Select start time'
+                                : _startTime!.format(context),
+                            style: TextStyle(
+                              fontSize: 16,
+                              color: _startTime == null
+                                  ? _greyText
+                                  : Colors.black,
+                            ),
+                          ),
+                        ),
+                      ),
+
+                      const SizedBox(height: 12),
+
+                      // End time
+                      InkWell(
+                        borderRadius: BorderRadius.circular(12),
+                        onTap: _pickEndTime,
+                        child: InputDecorator(
+                          decoration: _decoration('End Time').copyWith(
+                            suffixIcon: const Icon(
+                              Icons.schedule_rounded,
+                              color: _primaryIndigo,
+                            ),
+                          ),
+                          child: Text(
+                            _endTime == null
+                                ? 'Select end time'
+                                : _endTime!.format(context),
+                            style: TextStyle(
+                              fontSize: 16,
+                              color: _endTime == null
+                                  ? _greyText
+                                  : Colors.black,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
+
                   const SizedBox(height: 16),
 
                   TextFormField(
