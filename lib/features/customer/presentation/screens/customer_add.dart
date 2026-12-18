@@ -181,6 +181,9 @@ class _AddCustomerPageState extends ConsumerState<AddCustomerPage> {
     try {
       await ref.read(customerRepositoryProvider).add(customer);
 
+      // Refresh the customer list immediately after successful insertion
+      ref.invalidate(customerListProvider);
+
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
