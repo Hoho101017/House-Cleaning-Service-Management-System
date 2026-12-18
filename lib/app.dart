@@ -2,11 +2,14 @@ import 'package:material_ui/material_ui.dart';
 
 import 'core/named_routes/app_routes.dart';
 
+
+
 class MyApp extends StatelessWidget {
   const MyApp({super.key});
 
   @override
   Widget build(BuildContext context) {
+
     return MaterialApp(
       title: 'Madam Housekeeping Service Management ',
       theme: ThemeData(
@@ -29,6 +32,7 @@ class MyApp extends StatelessWidget {
 
       initialRoute: AppRoutes.home,
       routes: AppRoutes.routes,
+
     );
   }
 }

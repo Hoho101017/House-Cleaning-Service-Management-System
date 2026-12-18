@@ -76,6 +76,10 @@ class HomePage extends StatelessWidget {
               Navigator.pushNamed(context, AppRoutes.paymentTracking);
               break;
 
+            case 'Business Expenses':
+              Navigator.pushNamed(context, AppRoutes.businessExpenses);
+              break;
+
             default:
               _showMessage(context, '${module['title']} selected');
           }
