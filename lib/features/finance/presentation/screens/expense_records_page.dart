@@ -7,6 +7,7 @@ import '../../domain/expense_type.dart';
 import '../providers/expense_providers.dart';
 import '../widgets/expense_details_sheet.dart';
 
+
 /// Past expense records (opened from the list icon on the Expenses screen).
 class ExpenseRecordsPage extends ConsumerWidget {
   const ExpenseRecordsPage({super.key});

@@ -8,15 +8,17 @@ import 'home_page.dart';
 import '../../bookings/presentation/screens/booking_schedule_screen.dart';
 import '../../workload/presentation/screens/workload_page.dart';
 import '../../finance/presentation/screens/expenses_page.dart';
-
+import 'package:housekeeping_management_system/features/bookings/presentation/screens/create_booking_screen.dart';
 class MainPage extends ConsumerWidget {
   const MainPage({super.key});
 
   static const List<Widget> _pages = [
     HomePage(),
     BookingTimetableScreen(),
+    CreateBookingScreen(),
     WorkerWorkloadPage(),
     ExpensesPage(),
+
   ];
 
   @override
