@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:housekeeping_management_system/core/theme/app_theme.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../customer/presentation/screens/customer_add.dart';
@@ -45,7 +46,7 @@ class CreateBookingScreen extends ConsumerStatefulWidget {
 
 // Create a new booking
 class _CreateBookingScreenState extends ConsumerState<CreateBookingScreen> {
-  static const Color primaryIndigo = Color(0xFF1A237E);
+  static const Color primaryIndigo = AppColors.primaryIndigo;
   static const Color secondaryYellow = Color(0xFFFBC02D);
 
   final _serviceTimeController = TextEditingController();
@@ -104,7 +105,6 @@ class _CreateBookingScreenState extends ConsumerState<CreateBookingScreen> {
     return Scaffold(
       backgroundColor: const Color(0xFFF5F6FC),
       appBar: AppBar(
-        backgroundColor: primaryIndigo,
         foregroundColor: Colors.white,
         title: const Text('Create Booking'),
       ),
@@ -209,7 +209,7 @@ class _CreateBookingScreenState extends ConsumerState<CreateBookingScreen> {
                           Icons.person_outline,
                         ).copyWith(
                           hintText: 'Search name or phone number',
-                          suffixIcon: const Icon(Icons.search),
+                          suffixIcon: const Icon(Icons.search, color: AppColors.primaryIndigo),
                         ),
                     validator: (_) => selectedCustomer == null
                         ? 'Please select a customer'
@@ -395,14 +395,14 @@ class _CreateBookingScreenState extends ConsumerState<CreateBookingScreen> {
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.timer_outlined, color: Color(0xFF1A237E)),
+                    const Icon(Icons.timer_outlined, color: AppColors.primaryIndigo),
                     const SizedBox(width: 10),
                     Text(
                       hours == null
                           ? 'Assignment Hours: --'
                           : 'Assignment Hours: ${hours.toStringAsFixed(1)} hours',
                       style: const TextStyle(
-                        color: Color(0xFF1A237E),
+                        color: AppColors.primaryIndigo,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
@@ -984,7 +984,7 @@ class EditBookingScreen extends ConsumerStatefulWidget {
 
 // Edit booking
 class _EditBookingScreenState extends ConsumerState<EditBookingScreen> {
-  static const Color primaryIndigo = Color(0xFF1A237E);
+  static const Color primaryIndigo = AppColors.primaryIndigo;
 
   final _formKey = GlobalKey<FormState>();
 
@@ -1046,7 +1046,6 @@ class _EditBookingScreenState extends ConsumerState<EditBookingScreen> {
     return Scaffold(
       backgroundColor: const Color(0xFFF5F6FC),
       appBar: AppBar(
-        backgroundColor: primaryIndigo,
         foregroundColor: Colors.white,
         title: const Text('Edit Booking'),
       ),
@@ -1063,7 +1062,7 @@ class _EditBookingScreenState extends ConsumerState<EditBookingScreen> {
                 isExpanded: true,
                 decoration: const InputDecoration(
                   labelText: 'Customer',
-                  prefixIcon: Icon(Icons.person_outline),
+                  prefixIcon: Icon(Icons.person_outline, color: AppColors.primaryIndigo),
                   filled: true,
                   fillColor: Colors.white,
                 ),
@@ -1103,7 +1102,7 @@ class _EditBookingScreenState extends ConsumerState<EditBookingScreen> {
                 initialValue: selectedSession,
                 decoration: const InputDecoration(
                   labelText: 'Select Standard Session',
-                  prefixIcon: Icon(Icons.access_time),
+                  prefixIcon: Icon(Icons.access_time, color: AppColors.primaryIndigo),
                   filled: true,
                   fillColor: Colors.white,
                 ),
@@ -1143,7 +1142,7 @@ class _EditBookingScreenState extends ConsumerState<EditBookingScreen> {
                   labelText: 'Service Time (Start-End)',
                   hintText: 'Example: 08:00-12:30',
                   helperText: '24-hour format. You can customise the time.',
-                  prefixIcon: Icon(Icons.schedule),
+                  prefixIcon: Icon(Icons.schedule, color: AppColors.primaryIndigo),
                   filled: true,
                   fillColor: Colors.white,
                 ),
@@ -1183,7 +1182,7 @@ class _EditBookingScreenState extends ConsumerState<EditBookingScreen> {
                       children: [
                         const Icon(
                           Icons.timer_outlined,
-                          color: Color(0xFF1A237E),
+                          color: AppColors.primaryIndigo,
                         ),
                         const SizedBox(width: 10),
                         Text(
@@ -1191,7 +1190,7 @@ class _EditBookingScreenState extends ConsumerState<EditBookingScreen> {
                               ? 'Assignment Hours: --'
                               : 'Assignment Hours: ${hours.toStringAsFixed(1)} hours',
                           style: const TextStyle(
-                            color: Color(0xFF1A237E),
+                            color: AppColors.primaryIndigo,
                             fontWeight: FontWeight.bold,
                           ),
                         ),
@@ -1321,7 +1320,7 @@ class _EditBookingScreenState extends ConsumerState<EditBookingScreen> {
                           isExpanded: true,
                           decoration: const InputDecoration(
                             labelText: 'Payment Method',
-                            prefixIcon: Icon(Icons.payment),
+                            prefixIcon: Icon(Icons.payment, color: AppColors.primaryIndigo),
                             filled: true,
                             fillColor: Colors.white,
                           ),

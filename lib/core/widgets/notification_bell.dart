@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:housekeeping_management_system/core/theme/app_theme.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:housekeeping_management_system/features/notifications/providers/notifications_provider.dart';
 import 'package:housekeeping_management_system/core/named_routes/app_routes.dart';
@@ -33,7 +34,7 @@ class NotificationBell extends ConsumerWidget {
           ),
           child: const Icon(
             Icons.notifications_outlined,
-            color: Color(0xFF0D164F),
+            color: AppColors.primaryIndigo,
             size: 22,
           ),
         ),

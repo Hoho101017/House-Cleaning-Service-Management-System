@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:housekeeping_management_system/core/theme/app_theme.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/booking.dart';
@@ -16,7 +17,7 @@ class BookingDetailsScreen extends ConsumerStatefulWidget {
 }
 
 class _BookingDetailsScreenState extends ConsumerState<BookingDetailsScreen> {
-  static const Color primaryIndigo = Color(0xFF1A237E);
+  static const Color primaryIndigo = AppColors.primaryIndigo;
   static const Color secondaryYellow = Color(0xFFFBC02D);
 
   late final TextEditingController notesController;
@@ -45,7 +46,6 @@ class _BookingDetailsScreenState extends ConsumerState<BookingDetailsScreen> {
       backgroundColor: const Color(0xFFF5F6FC),
 
       appBar: AppBar(
-        backgroundColor: primaryIndigo,
         foregroundColor: Colors.white,
         title: const Text('Booking Details'),
       ),

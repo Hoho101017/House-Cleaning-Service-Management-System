@@ -4,6 +4,7 @@
    and navigate to the details layout. */
 
 import 'package:material_ui/material_ui.dart';
+import 'package:housekeeping_management_system/core/theme/app_theme.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/worker.dart';
@@ -12,7 +13,7 @@ import 'worker_detail.dart';
 import 'worker_add.dart';
 
 // Theme colour used
-const Color _primaryIndigo = Color(0xFF1A237E);
+const Color _primaryIndigo = AppColors.primaryIndigo;
 const Color _lightIndigo = Color(0xFFE8EAF6);
 const Color _lightYellow = Color(0xFFFFF8E1);
 const Color _background = Color(0xFFF5F6FC);
@@ -46,7 +47,6 @@ class WorkerProfilePage extends ConsumerWidget {
     return Scaffold(
       backgroundColor: _background,
       appBar: AppBar(
-        backgroundColor: _primaryIndigo,
         foregroundColor: Colors.white,
         elevation: 0,
         title: const Text(

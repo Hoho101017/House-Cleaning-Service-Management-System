@@ -1,4 +1,5 @@
 import 'package:housekeeping_management_system/features/workload/providers/workload_provider.dart';
+import 'package:housekeeping_management_system/core/theme/app_theme.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -8,8 +9,8 @@ import 'package:housekeeping_management_system/features/worker/presentation/scre
 import '../../data/workload.dart';
 
 // Theme colour used
-const Color _primaryIndigo = Color(0xFF1A237E);
-const Color _darkIndigo = Color(0xFF0D164F);
+const Color _primaryIndigo = AppColors.primaryIndigo;
+const Color _darkIndigo = AppColors.darkIndigo;
 const Color _lightIndigo = Color(0xFFE8EAF6);
 const Color _lightYellow = Color(0xFFFFF8E1);
 const Color _background = Color(0xFFF5F6FC);
@@ -37,7 +38,6 @@ class WorkerWorkloadPage extends ConsumerWidget {
     return Scaffold(
       backgroundColor: _background,
       appBar: AppBar(
-        backgroundColor: _primaryIndigo,
         foregroundColor: Colors.white,
         elevation: 0,
         title: const Text(
@@ -256,16 +256,16 @@ class _SortFilterCard extends ConsumerWidget {
                       ? Icons.arrow_upward_rounded
                       : Icons.arrow_downward_rounded,
                   size: 18,
-                  color: _primaryIndigo,
+                  color: Colors.white,
                 ),
                 label: Text(
                   controls.ascending ? 'Least first' : 'Most first',
                   style: const TextStyle(
-                    color: _primaryIndigo,
+                    color: Colors.white,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
-                backgroundColor: _lightIndigo,
+                backgroundColor: _primaryIndigo,
                 side: BorderSide.none,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(20),

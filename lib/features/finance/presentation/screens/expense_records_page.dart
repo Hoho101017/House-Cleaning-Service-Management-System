@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:housekeeping_management_system/core/theme/app_theme.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -12,7 +13,7 @@ import '../widgets/expense_details_sheet.dart';
 class ExpenseRecordsPage extends ConsumerWidget {
   const ExpenseRecordsPage({super.key});
 
-  static const Color _indigo = Color(0xFF1A237E);
+  static const Color _indigo = AppColors.primaryIndigo;
   static const Color _yellow = Color(0xFFFBC02D);
   static const Color _lightYellow = Color(0xFFFFF8E1);
   static const Color _darkText = Color(0xFF263238);
@@ -45,7 +46,6 @@ class ExpenseRecordsPage extends ConsumerWidget {
           'Business Expenses',
           style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
         ),
-        backgroundColor: _indigo,
         foregroundColor: Colors.white,
       ),
       body: Column(
@@ -132,7 +132,7 @@ class _MonthBar extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          IconButton(onPressed: onPrev, icon: const Icon(Icons.chevron_left)),
+          IconButton(onPressed: onPrev, icon: const Icon(Icons.chevron_left, color: AppColors.primaryIndigo)),
           InkWell(
             borderRadius: BorderRadius.circular(8),
             onTap: onTapLabel,
@@ -148,7 +148,7 @@ class _MonthBar extends StatelessWidget {
               ),
             ),
           ),
-          IconButton(onPressed: onNext, icon: const Icon(Icons.chevron_right)),
+          IconButton(onPressed: onNext, icon: const Icon(Icons.chevron_right, color: AppColors.primaryIndigo)),
         ],
       ),
     );

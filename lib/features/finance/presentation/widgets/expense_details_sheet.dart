@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:housekeeping_management_system/core/theme/app_theme.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -139,7 +140,7 @@ class _DetailsSheet extends ConsumerWidget {
             // Display the expense category and Edit/Delete actions.
             Row(
               children: [
-                Icon(expense.type.icon, color: const Color(0xFF1A237E)),
+                Icon(expense.type.icon, color: AppColors.primaryIndigo),
                 const SizedBox(width: 10),
 
                 // Expense category.
@@ -156,7 +157,7 @@ class _DetailsSheet extends ConsumerWidget {
                 // Edit existing expense.
                 IconButton(
                   tooltip: 'Edit expense',
-                  icon: const Icon(Icons.edit_outlined, color: Color(0xFF1A237E)),
+                  icon: const Icon(Icons.edit_outlined, color: AppColors.primaryIndigo),
                   onPressed: () => _editExpense(context, ref),
                 ),
 

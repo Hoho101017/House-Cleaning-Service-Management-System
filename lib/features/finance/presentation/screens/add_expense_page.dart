@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:housekeeping_management_system/core/theme/app_theme.dart';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -42,7 +43,7 @@ class AddExpensePage extends ConsumerStatefulWidget {
 }
 
 class _AddExpensePageState extends ConsumerState<AddExpensePage> {
-  static const Color _indigo = Color(0xFF1A237E);
+  static const Color _indigo = AppColors.primaryIndigo;
   static const Color _yellow = Color(0xFFFBC02D);
   static const Color _grey = Color(0xFF757B91);
 
@@ -494,7 +495,6 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
               ? 'Edit Expense'
               : (_isAi ? 'AI Receipt Scan' : 'Manual Expense'),
         ),
-        backgroundColor: _indigo,
         foregroundColor: Colors.white,
       ),
       body: AbsorbPointer(

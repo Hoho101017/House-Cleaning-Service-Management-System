@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:housekeeping_management_system/core/theme/app_theme.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:housekeeping_management_system/core/providers/navigation_provider.dart';
@@ -12,8 +13,8 @@ class HomePage extends ConsumerWidget {
 
   // ------------------ COLOUR THEME ------------------
 
-  static const Color primaryIndigo = Color(0xFF1A237E);
-  static const Color darkIndigo = Color(0xFF0D164F);
+  static const Color primaryIndigo = AppColors.primaryIndigo;
+  static const Color darkIndigo = AppColors.darkIndigo;
   static const Color lightIndigo = Color(0xFFE8EAF6);
 
   static const Color secondaryYellow = Color(0xFFFBC02D);
@@ -278,7 +279,6 @@ class HomePage extends ConsumerWidget {
 
       // AppBar
       appBar: AppBar(
-        backgroundColor: const Color(0xFF03152F),
         foregroundColor: Colors.white,
         elevation: 0,
         scrolledUnderElevation: 0,

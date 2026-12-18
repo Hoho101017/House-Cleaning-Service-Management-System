@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:housekeeping_management_system/core/theme/app_theme.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 /*allow app to capture a screenshot of a Flutter widget
 and convert it into image data*/
@@ -27,7 +28,7 @@ class BookingTimetableScreen extends ConsumerStatefulWidget {
 
 class _BookingTimetableScreenState
     extends ConsumerState<BookingTimetableScreen> {
-  static const Color primaryIndigo = Color(0xFF1A237E);
+  static const Color primaryIndigo = AppColors.primaryIndigo;
   static const Color secondaryYellow = Color(0xFFFBC02D);
   static const Color backgroundColor = Color(0xFFF5F6FC);
   static const Color lightIndigo = Color(0xFFE8EAF6);
@@ -55,7 +56,6 @@ class _BookingTimetableScreenState
     return Scaffold(
       backgroundColor: backgroundColor,
       appBar: AppBar(
-        backgroundColor: primaryIndigo,
         foregroundColor: Colors.white,
         elevation: 0,
         title: const Text(
@@ -373,11 +373,11 @@ class _BookingTimetableScreenState
           ),
           IconButton(
             onPressed: _previousDate,
-            icon: const Icon(Icons.chevron_left),
+            icon: const Icon(Icons.chevron_left, color: AppColors.primaryIndigo),
           ),
           IconButton(
             onPressed: _nextDate,
-            icon: const Icon(Icons.chevron_right),
+            icon: const Icon(Icons.chevron_right, color: AppColors.primaryIndigo),
           ),
           IconButton(
             onPressed: _pickDate,

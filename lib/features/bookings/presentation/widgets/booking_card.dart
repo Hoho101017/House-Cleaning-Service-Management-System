@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:housekeeping_management_system/core/theme/app_theme.dart';
 
 import '../../data/booking.dart';
 
@@ -8,7 +9,7 @@ class BookingCard extends StatelessWidget {
 
   const BookingCard({super.key, required this.booking, required this.onTap});
 
-  static const Color primaryIndigo = Color(0xFF1A237E);
+  static const Color primaryIndigo = AppColors.primaryIndigo;
   static const Color secondaryYellow = Color(0xFFFBC02D);
 
   // Determine session based on service start time

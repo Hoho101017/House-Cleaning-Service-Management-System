@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:housekeeping_management_system/core/theme/app_theme.dart';
 
 import 'package:camera/camera.dart';
 import 'package:image_picker/image_picker.dart';
@@ -165,7 +166,10 @@ class _ReceiptCameraViewState extends State<ReceiptCameraView>
               const SizedBox(height: 12),
               OutlinedButton(
                 onPressed: _init,
-                style: OutlinedButton.styleFrom(foregroundColor: Colors.white),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: Colors.white,
+                  side: const BorderSide(color: Colors.white54),
+                ),
                 child: const Text('Retry'),
               ),
             ],
@@ -239,7 +243,7 @@ class _ReceiptCameraViewState extends State<ReceiptCameraView>
                                 child: CircularProgressIndicator(strokeWidth: 3),
                               )
                             : const Icon(Icons.photo_camera,
-                                color: Color(0xFF1A237E), size: 30),
+                                color: AppColors.primaryIndigo, size: 30),
                       ),
                     ),
                     IconButton(

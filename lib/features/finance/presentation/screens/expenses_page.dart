@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:housekeeping_management_system/core/theme/app_theme.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -22,7 +23,7 @@ class ExpensesPage extends ConsumerStatefulWidget {
 }
 
 class _ExpensesPageState extends ConsumerState<ExpensesPage> {
-  static const Color _indigo = Color(0xFF1A237E);
+  static const Color _indigo = AppColors.primaryIndigo;
   static const int _expensesTabIndex = 3;
 
   EntryMethod _mode = EntryMethod.aiScan;
@@ -80,7 +81,6 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
           'Business Expenses',
           style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
         ),
-        backgroundColor: _indigo,
         foregroundColor: Colors.white,
         actions: [
           IconButton(
@@ -172,11 +172,11 @@ class _ModeChips extends StatelessWidget {
   Widget _chip(String label, EntryMethod value) {
     final selected = mode == value;
     final bg = selected
-        ? const Color(0xFF1A237E)
+        ? AppColors.primaryIndigo
         : (onDark ? Colors.black45 : const Color(0xFFE8EAF6));
     final fg = selected
         ? Colors.white
-        : (onDark ? Colors.white : const Color(0xFF1A237E));
+        : (onDark ? Colors.white : AppColors.primaryIndigo);
     return GestureDetector(
       onTap: () => onChanged(value),
       child: Container(
