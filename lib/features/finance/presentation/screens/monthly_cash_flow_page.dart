@@ -1,4 +1,5 @@
 import 'dart:math';
+import 'package:housekeeping_management_system/core/theme/app_theme.dart';
 
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -14,15 +15,15 @@ import '../providers/cash_flow_providers.dart';
 class MonthlyCashFlowPage extends ConsumerWidget {
   const MonthlyCashFlowPage({super.key});
 
-  static const Color _indigo = Color(0xFF1A237E);
+  static const Color _indigo = AppColors.primaryIndigo;
   static const Color _yellow = Color(0xFFFBC02D);
   static const Color _green = Color(0xFF2E7D32);
   static const Color _red = Color(0xFFC62828);
   static const Color _grey = Color(0xFF757B91);
 
   static const _palette = <Color>[
-    Color(0xFF1A237E), Color(0xFFFBC02D), Color(0xFF26A69A), Color(0xFFEF5350),
-    Color(0xFF7E57C2), Color(0xFF42A5F5), Color(0xFFFF7043), Color(0xFF66BB6A),
+    AppColors.primaryIndigo, Color(0xFFFBC02D), Color(0xFF26A69A), Color(0xFFEF5350),
+    Color(0xFF7E57C2), Color(0xFF1565C0), Color(0xFFFF7043), Color(0xFF66BB6A),
     Color(0xFF8D6E63), Color(0xFF78909C),
   ];
 
@@ -110,7 +111,6 @@ class MonthlyCashFlowPage extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Monthly Cash Flow'),
-        backgroundColor: _indigo,
         foregroundColor: Colors.white,
         actions: [
           IconButton(
@@ -436,7 +436,7 @@ class _PeriodBar extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          IconButton(onPressed: onPrev, icon: const Icon(Icons.chevron_left)),
+          IconButton(onPressed: onPrev, icon: const Icon(Icons.chevron_left, color: AppColors.primaryIndigo)),
           InkWell(
             borderRadius: BorderRadius.circular(8),
             onTap: onTap,
@@ -448,7 +448,7 @@ class _PeriodBar extends StatelessWidget {
               ),
             ),
           ),
-          IconButton(onPressed: onNext, icon: const Icon(Icons.chevron_right)),
+          IconButton(onPressed: onNext, icon: const Icon(Icons.chevron_right, color: AppColors.primaryIndigo)),
         ],
       ),
     );
@@ -971,7 +971,7 @@ class _DayBar extends StatelessWidget {
               IconButton(
                 tooltip: 'Previous day',
                 onPressed: onPrev,
-                icon: const Icon(Icons.chevron_left),
+                icon: const Icon(Icons.chevron_left, color: AppColors.primaryIndigo),
               ),
               Flexible(
                 child: InkWell(
@@ -996,7 +996,7 @@ class _DayBar extends StatelessWidget {
               IconButton(
                 tooltip: 'Next day',
                 onPressed: onNext,
-                icon: const Icon(Icons.chevron_right),
+                icon: const Icon(Icons.chevron_right, color: AppColors.primaryIndigo),
               ),
             ],
           ),

@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:housekeeping_management_system/core/theme/app_theme.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '/core/providers/navigation_provider.dart';
@@ -12,7 +13,7 @@ class BottomNavBar extends ConsumerWidget {
   // Receive the Nested Navigator key from MainPage.
   final GlobalKey<NavigatorState> navigatorKey;
 
-  static const Color primaryIndigo = Color(0xFF0D164F);
+  static const Color primaryIndigo = AppColors.primaryIndigo;
   static const Color secondaryYellow = Color(0xFFFBC02D);
   // Return to the main tabs before changing navigation.
   void _selectTab(WidgetRef ref, int index) {

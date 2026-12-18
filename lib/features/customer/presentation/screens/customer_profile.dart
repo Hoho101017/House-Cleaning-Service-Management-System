@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:housekeeping_management_system/core/theme/app_theme.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'customer_detail.dart';
@@ -7,7 +8,7 @@ import '../../data/customer.dart';
 import '../../providers/customer_provider.dart';
 
 // Theme Colour Used
-const Color _primaryIndigo = Color(0xFF1A237E);
+const Color _primaryIndigo = AppColors.primaryIndigo;
 const Color _lightIndigo = Color(0xFFE8EAF6);
 const Color _background = Color(0xFFF5F6FC);
 const Color _darkText = Color(0xFF263238);
@@ -65,7 +66,6 @@ class _CustomerProfilePageState extends ConsumerState<CustomerProfilePage> {
     return Scaffold(
       backgroundColor: _background,
       appBar: AppBar(
-        backgroundColor: _primaryIndigo,
         foregroundColor: Colors.white,
         elevation: 0,
         title: const Text(

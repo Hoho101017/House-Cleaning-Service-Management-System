@@ -1,11 +1,12 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:housekeeping_management_system/core/theme/app_theme.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/customer.dart';
 import '../../providers/customer_provider.dart';
 
 // Theme colour used
-const Color _primaryIndigo = Color(0xFF1A237E);
+const Color _primaryIndigo = AppColors.primaryIndigo;
 const Color _lightIndigo = Color(0xFFE8EAF6);
 const Color _background = Color(0xFFF5F6FC);
 const Color _greyText = Color(0xFF757B91);
@@ -238,7 +239,6 @@ class _AddCustomerPageState extends ConsumerState<AddCustomerPage> {
           'Add Customer',
           style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
         ),
-        backgroundColor: _primaryIndigo,
         iconTheme: const IconThemeData(color: Colors.white),
       ),
       body: SafeArea(

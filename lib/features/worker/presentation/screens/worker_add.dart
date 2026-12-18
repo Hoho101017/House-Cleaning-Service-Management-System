@@ -1,11 +1,12 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:housekeeping_management_system/core/theme/app_theme.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/worker.dart';
 import '../../providers/worker_provider.dart';
 
 // Theme colours
-const Color _primaryIndigo = Color(0xFF1A237E);
+const Color _primaryIndigo = AppColors.primaryIndigo;
 const Color _lightIndigo = Color(0xFFE8EAF6);
 const Color _background = Color(0xFFF5F6FC);
 const Color _greyText = Color(0xFF757B91);
@@ -121,7 +122,6 @@ class _AddWorkerPageState extends ConsumerState<AddWorkerPage> {
     return Scaffold(
       backgroundColor: _background,
       appBar: AppBar(
-        backgroundColor: _primaryIndigo,
         foregroundColor: Colors.white,
         elevation: 0,
         title: const Text(

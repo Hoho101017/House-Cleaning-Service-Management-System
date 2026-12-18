@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:housekeeping_management_system/core/theme/app_theme.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:housekeeping_management_system/features/bookings/data/booking.dart';
 import 'package:housekeeping_management_system/features/bookings/presentation/screens/booking_details_screen.dart';
@@ -165,7 +166,7 @@ class _PaymentTrackingPageState extends ConsumerState<PaymentTrackingPage> {
               onTap: onTap,
               decoration: InputDecoration(
                 labelText: label,
-                prefixIcon: Icon(icon),
+                prefixIcon: Icon(icon, color: AppColors.primaryIndigo),
                 border: const OutlineInputBorder(),
               ),
             ),

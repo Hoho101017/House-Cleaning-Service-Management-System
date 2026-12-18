@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:housekeeping_management_system/core/theme/app_theme.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../customer/presentation/screens/customer_add.dart';
@@ -45,7 +46,7 @@ class CreateBookingScreen extends ConsumerStatefulWidget {
 
 // Create a new booking
 class _CreateBookingScreenState extends ConsumerState<CreateBookingScreen> {
-  static const Color primaryIndigo = Color(0xFF1A237E);
+  static const Color primaryIndigo = AppColors.primaryIndigo;
   static const Color secondaryYellow = Color(0xFFFBC02D);
 
   final _serviceTimeController = TextEditingController();
@@ -55,7 +56,7 @@ class _CreateBookingScreenState extends ConsumerState<CreateBookingScreen> {
   final _notesController = TextEditingController();
 
   int? selectedCustomer;
-  int? selectedWorker;
+  Set<int> selectedWorkers = {};
   DateTime? selectedPaymentDate;
 
   late DateTime selectedDate;
@@ -104,7 +105,6 @@ class _CreateBookingScreenState extends ConsumerState<CreateBookingScreen> {
     return Scaffold(
       backgroundColor: const Color(0xFFF5F6FC),
       appBar: AppBar(
-        backgroundColor: primaryIndigo,
         foregroundColor: Colors.white,
         title: const Text('Create Booking'),
       ),
@@ -136,15 +136,10 @@ class _CreateBookingScreenState extends ConsumerState<CreateBookingScreen> {
 
               IconButton(
                 tooltip: 'Add New Customer',
-                icon: const Icon(
-                  Icons.person_add_alt_1,
-                  color: primaryIndigo,
-                ),
+                icon: const Icon(Icons.person_add_alt_1, color: primaryIndigo),
                 onPressed: () async {
                   final result = await Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => const AddCustomerPage(),
-                    ),
+                    MaterialPageRoute(builder: (_) => const AddCustomerPage()),
                   );
 
                   if (result == true) {
@@ -159,7 +154,7 @@ class _CreateBookingScreenState extends ConsumerState<CreateBookingScreen> {
 
           Autocomplete<Map<String, dynamic>>(
             displayStringForOption: (customer) =>
-            customer['Customer_Name']?.toString() ?? 'Unnamed Customer',
+                customer['Customer_Name']?.toString() ?? 'Unnamed Customer',
 
             // Search customer function
             optionsBuilder: (TextEditingValue textEditingValue) {
@@ -171,23 +166,18 @@ class _CreateBookingScreenState extends ConsumerState<CreateBookingScreen> {
 
               // Search customer using name or phone number
               return customers.where((customer) {
-                final name = customer['Customer_Name']
-                    ?.toString()
-                    .toLowerCase() ??
-                    '';
+                final name =
+                    customer['Customer_Name']?.toString().toLowerCase() ?? '';
 
-                final phone = customer['Customer_Phone']
-                    ?.toString()
-                    .toLowerCase() ??
-                    '';
+                final phone =
+                    customer['Customer_Phone']?.toString().toLowerCase() ?? '';
 
                 return name.contains(query) || phone.contains(query);
               });
             },
 
             onSelected: (customer) {
-              final customerId =
-              (customer['Customer_ID'] as num).toInt();
+              final customerId = (customer['Customer_ID'] as num).toInt();
 
               setState(() {
                 selectedCustomer = customerId;
@@ -197,39 +187,35 @@ class _CreateBookingScreenState extends ConsumerState<CreateBookingScreen> {
               });
             },
 
-            fieldViewBuilder: (
-                context,
-                controller,
-                focusNode,
-                onFieldSubmitted,
-                ) {
-              final selected = customers.where(
+            fieldViewBuilder:
+                (context, controller, focusNode, onFieldSubmitted) {
+                  final selected = customers.where(
                     (customer) =>
-                (customer['Customer_ID'] as num).toInt() ==
-                    selectedCustomer,
-              );
+                        (customer['Customer_ID'] as num).toInt() ==
+                        selectedCustomer,
+                  );
 
-              if (selected.isNotEmpty && controller.text.isEmpty) {
-                controller.text =
-                    selected.first['Customer_Name']?.toString() ?? '';
-              }
+                  if (selected.isNotEmpty && controller.text.isEmpty) {
+                    controller.text =
+                        selected.first['Customer_Name']?.toString() ?? '';
+                  }
 
-              return TextFormField(
-                controller: controller,
-                focusNode: focusNode,
-                decoration: _decoration(
-                  'Select Customer',
-                  Icons.person_outline,
-                ).copyWith(
-                  hintText: 'Search name or phone number',
-                  suffixIcon: const Icon(Icons.search),
-                ),
-                validator: (_) =>
-                selectedCustomer == null
-                    ? 'Please select a customer'
-                    : null,
-              );
-            },
+                  return TextFormField(
+                    controller: controller,
+                    focusNode: focusNode,
+                    decoration:
+                        _decoration(
+                          'Select Customer',
+                          Icons.person_outline,
+                        ).copyWith(
+                          hintText: 'Search name or phone number',
+                          suffixIcon: const Icon(Icons.search, color: AppColors.primaryIndigo),
+                        ),
+                    validator: (_) => selectedCustomer == null
+                        ? 'Please select a customer'
+                        : null,
+                  );
+                },
 
             optionsViewBuilder: (context, onSelected, options) {
               return Align(
@@ -238,9 +224,7 @@ class _CreateBookingScreenState extends ConsumerState<CreateBookingScreen> {
                   elevation: 4,
                   borderRadius: BorderRadius.circular(12),
                   child: ConstrainedBox(
-                    constraints: const BoxConstraints(
-                      maxHeight: 280,
-                    ),
+                    constraints: const BoxConstraints(maxHeight: 280),
                     child: ListView.builder(
                       padding: EdgeInsets.zero,
                       shrinkWrap: true,
@@ -249,12 +233,12 @@ class _CreateBookingScreenState extends ConsumerState<CreateBookingScreen> {
                         final customer = options.elementAt(index);
 
                         // Options contain customer name and phone number
-                        final name = customer['Customer_Name']
-                            ?.toString() ??
+                        final name =
+                            customer['Customer_Name']?.toString() ??
                             'Unnamed Customer';
 
-                        final phone = customer['Customer_Phone']
-                            ?.toString() ??
+                        final phone =
+                            customer['Customer_Phone']?.toString() ??
                             'No phone number';
 
                         return ListTile(
@@ -264,9 +248,7 @@ class _CreateBookingScreenState extends ConsumerState<CreateBookingScreen> {
                           ),
                           title: Text(
                             name,
-                            style: const TextStyle(
-                              fontWeight: FontWeight.w600,
-                            ),
+                            style: const TextStyle(fontWeight: FontWeight.w600),
                           ),
                           subtitle: Text(
                             phone,
@@ -413,14 +395,14 @@ class _CreateBookingScreenState extends ConsumerState<CreateBookingScreen> {
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.timer_outlined, color: Color(0xFF1A237E)),
+                    const Icon(Icons.timer_outlined, color: AppColors.primaryIndigo),
                     const SizedBox(width: 10),
                     Text(
                       hours == null
                           ? 'Assignment Hours: --'
                           : 'Assignment Hours: ${hours.toStringAsFixed(1)} hours',
                       style: const TextStyle(
-                        color: Color(0xFF1A237E),
+                        color: AppColors.primaryIndigo,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
@@ -515,37 +497,58 @@ class _CreateBookingScreenState extends ConsumerState<CreateBookingScreen> {
           _sectionTitle('Worker Assignment'),
           const SizedBox(height: 12),
 
-          DropdownButtonFormField<int?>(
-            initialValue: selectedWorker,
-            isExpanded: true,
-            decoration: _decoration(
-              'Assign Worker (Optional)',
-              Icons.engineering_outlined,
+          Container(
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(13),
+              border: Border.all(color: Colors.grey.shade200),
             ),
-            items: [
-              const DropdownMenuItem<int?>(
-                value: null,
-                child: Text('Not assigned yet'),
-              ),
+            child: isLoadingWorkers
+                ? const Padding(
+                    padding: EdgeInsets.all(20),
+                    child: Center(child: CircularProgressIndicator()),
+                  )
+                : availableWorkers.isEmpty
+                ? const Padding(
+                    padding: EdgeInsets.all(16),
+                    child: Text(
+                      'No available workers for this date and time.',
+                      style: TextStyle(color: Colors.grey),
+                    ),
+                  )
+                : Column(
+                    children: availableWorkers.map((worker) {
+                      final workerId = (worker['Worker_ID'] as num).toInt();
+                      final workerName =
+                          worker['Worker_Name']?.toString() ?? 'Unnamed Worker';
+                      final isSelected = selectedWorkers.contains(workerId);
 
-              ...availableWorkers.map((worker) {
-                return DropdownMenuItem<int?>(
-                  value: (worker['Worker_ID'] as num).toInt(),
-                  child: Text(
-                    worker['Worker_Name']?.toString() ?? 'Unnamed Worker',
+                      return CheckboxListTile(
+                        value: isSelected,
+                        activeColor: primaryIndigo,
+                        controlAffinity: ListTileControlAffinity.leading,
+                        title: Text(workerName),
+                        subtitle: Text(
+                          worker['Worker_Type']?.toString() ??
+                              'No type specified',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: Colors.grey.shade600,
+                          ),
+                        ),
+                        onChanged: (bool? checked) {
+                          setState(() {
+                            if (checked == true) {
+                              selectedWorkers.add(workerId);
+                            } else {
+                              selectedWorkers.remove(workerId);
+                            }
+                          });
+                        },
+                      );
+                    }).toList(),
                   ),
-                );
-              }),
-            ],
-            onChanged: isLoadingWorkers
-                ? null
-                : (value) {
-                    setState(() {
-                      selectedWorker = value;
-                    });
-                  },
           ),
-
           const SizedBox(height: 24),
           _sectionTitle('Additional Notes'),
           const SizedBox(height: 12),
@@ -762,14 +765,12 @@ class _CreateBookingScreenState extends ConsumerState<CreateBookingScreen> {
       setState(() {
         availableWorkers = filteredWorkers;
 
-        // Remove selected worker if no longer available.
-        if (selectedWorker != null &&
-            !availableWorkers.any(
-              (worker) =>
-                  (worker['Worker_ID'] as num).toInt() == selectedWorker,
-            )) {
-          selectedWorker = null;
-        }
+        final availableIds = availableWorkers
+            .map((worker) => (worker['Worker_ID'] as num).toInt())
+            .toSet();
+
+        // Keep only workers who are still available.
+        selectedWorkers.removeWhere((id) => !availableIds.contains(id));
       });
     } catch (e) {
       if (!mounted || requestId != _workerLoadRequest) return;
@@ -853,7 +854,7 @@ class _CreateBookingScreenState extends ConsumerState<CreateBookingScreen> {
 
     // Capture the final values before starting asynchronous operations.
     final int customerId = selectedCustomer!;
-    final int? workerId = selectedWorker;
+    final List<int> workerIds = selectedWorkers.toList();
     final DateTime finalServiceDate = selectedDate;
     final String finalServiceTime = _serviceTimeController.text.trim();
 
@@ -903,11 +904,11 @@ class _CreateBookingScreenState extends ConsumerState<CreateBookingScreen> {
         additionalNotes: finalNotes,
       );
 
-      // Assign worker to the first booking if selected
-      if (workerId != null) {
-        await repository.assignWorker(
+      // Step 3: Assign all selected workers.
+      if (workerIds.isNotEmpty) {
+        await repository.assignWorkers(
           bookingId: bookingId,
-          workerId: workerId,
+          workerIds: workerIds,
           serviceDate: finalServiceDate,
           serviceTime: finalServiceTime,
           assignmentHours: assignmentHours,
@@ -934,10 +935,10 @@ class _CreateBookingScreenState extends ConsumerState<CreateBookingScreen> {
         );
 
         // Assign the same worker to the second booking
-        if (workerId != null) {
-          await repository.assignWorker(
+        if (workerIds.isNotEmpty) {
+          await repository.assignWorkers(
             bookingId: secondBookingId,
-            workerId: workerId,
+            workerIds: workerIds,
             serviceDate: finalServiceDate,
             serviceTime: secondBookingTime,
             assignmentHours: secondAssignmentHours,
@@ -983,7 +984,7 @@ class EditBookingScreen extends ConsumerStatefulWidget {
 
 // Edit booking
 class _EditBookingScreenState extends ConsumerState<EditBookingScreen> {
-  static const Color primaryIndigo = Color(0xFF1A237E);
+  static const Color primaryIndigo = AppColors.primaryIndigo;
 
   final _formKey = GlobalKey<FormState>();
 
@@ -1045,7 +1046,6 @@ class _EditBookingScreenState extends ConsumerState<EditBookingScreen> {
     return Scaffold(
       backgroundColor: const Color(0xFFF5F6FC),
       appBar: AppBar(
-        backgroundColor: primaryIndigo,
         foregroundColor: Colors.white,
         title: const Text('Edit Booking'),
       ),
@@ -1062,7 +1062,7 @@ class _EditBookingScreenState extends ConsumerState<EditBookingScreen> {
                 isExpanded: true,
                 decoration: const InputDecoration(
                   labelText: 'Customer',
-                  prefixIcon: Icon(Icons.person_outline),
+                  prefixIcon: Icon(Icons.person_outline, color: AppColors.primaryIndigo),
                   filled: true,
                   fillColor: Colors.white,
                 ),
@@ -1102,7 +1102,7 @@ class _EditBookingScreenState extends ConsumerState<EditBookingScreen> {
                 initialValue: selectedSession,
                 decoration: const InputDecoration(
                   labelText: 'Select Standard Session',
-                  prefixIcon: Icon(Icons.access_time),
+                  prefixIcon: Icon(Icons.access_time, color: AppColors.primaryIndigo),
                   filled: true,
                   fillColor: Colors.white,
                 ),
@@ -1142,7 +1142,7 @@ class _EditBookingScreenState extends ConsumerState<EditBookingScreen> {
                   labelText: 'Service Time (Start-End)',
                   hintText: 'Example: 08:00-12:30',
                   helperText: '24-hour format. You can customise the time.',
-                  prefixIcon: Icon(Icons.schedule),
+                  prefixIcon: Icon(Icons.schedule, color: AppColors.primaryIndigo),
                   filled: true,
                   fillColor: Colors.white,
                 ),
@@ -1182,7 +1182,7 @@ class _EditBookingScreenState extends ConsumerState<EditBookingScreen> {
                       children: [
                         const Icon(
                           Icons.timer_outlined,
-                          color: Color(0xFF1A237E),
+                          color: AppColors.primaryIndigo,
                         ),
                         const SizedBox(width: 10),
                         Text(
@@ -1190,7 +1190,7 @@ class _EditBookingScreenState extends ConsumerState<EditBookingScreen> {
                               ? 'Assignment Hours: --'
                               : 'Assignment Hours: ${hours.toStringAsFixed(1)} hours',
                           style: const TextStyle(
-                            color: Color(0xFF1A237E),
+                            color: AppColors.primaryIndigo,
                             fontWeight: FontWeight.bold,
                           ),
                         ),
@@ -1320,7 +1320,7 @@ class _EditBookingScreenState extends ConsumerState<EditBookingScreen> {
                           isExpanded: true,
                           decoration: const InputDecoration(
                             labelText: 'Payment Method',
-                            prefixIcon: Icon(Icons.payment),
+                            prefixIcon: Icon(Icons.payment, color: AppColors.primaryIndigo),
                             filled: true,
                             fillColor: Colors.white,
                           ),
@@ -1478,12 +1478,12 @@ class _EditBookingScreenState extends ConsumerState<EditBookingScreen> {
         );
       }
 
-      // Update the assignment hours if a worker is already assigned.
-      // This also checks the worker's availability for the new time.
-      if (widget.booking.workerId != null) {
-        await repository.assignWorker(
+      // Update the assignment hours if workers is already assigned.
+      // This also checks the workers availability for the new time.
+      if (widget.booking.workerIds.isNotEmpty) {
+        await repository.assignWorkers(
           bookingId: widget.booking.bookingId,
-          workerId: widget.booking.workerId!,
+          workerIds: widget.booking.workerIds,
           serviceDate: selectedDate,
           serviceTime: finalServiceTime,
           assignmentHours: assignmentHours,

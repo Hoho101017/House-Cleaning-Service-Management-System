@@ -1,22 +1,20 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:housekeeping_management_system/core/theme/app_theme.dart';
+
 import '../../data/booking.dart';
 
 class BookingCard extends StatelessWidget {
   final Booking booking;
   final VoidCallback onTap;
 
-  const BookingCard({
-    super.key,
-    required this.booking,
-    required this.onTap,
-  });
+  const BookingCard({super.key, required this.booking, required this.onTap});
 
-  static const Color primaryIndigo = Color(0xFF1A237E);
+  static const Color primaryIndigo = AppColors.primaryIndigo;
   static const Color secondaryYellow = Color(0xFFFBC02D);
 
   // Determine session based on service start time
   bool get isPaid {
-    return booking.paymentStatus =='Paid';
+    return booking.paymentStatus == 'Paid';
   }
 
   // Format service time for display
@@ -52,9 +50,7 @@ class BookingCard extends StatelessWidget {
       elevation: 1,
       color: Colors.white,
       margin: const EdgeInsets.only(bottom: 12),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(16),
@@ -91,10 +87,7 @@ class BookingCard extends StatelessWidget {
 
                     const SizedBox(height: 8),
 
-                    _infoRow(
-                      Icons.access_time,
-                      formattedServiceTime,
-                    ),
+                    _infoRow(Icons.access_time, formattedServiceTime),
 
                     const SizedBox(height: 5),
 
@@ -105,18 +98,12 @@ class BookingCard extends StatelessWidget {
 
                     const SizedBox(height: 5),
 
-                    _infoRow(
-                      Icons.person_outline,
-                      booking.workerName ?? 'Worker not assigned',
-                    ),
+                    _infoRow(Icons.person_outline, booking.workerNamesDisplay),
                   ],
                 ),
               ),
 
-              const Icon(
-                Icons.chevron_right,
-                color: Colors.grey,
-              ),
+              const Icon(Icons.chevron_right, color: Colors.grey),
             ],
           ),
         ),
@@ -127,19 +114,12 @@ class BookingCard extends StatelessWidget {
   Widget _infoRow(IconData icon, String text) {
     return Row(
       children: [
-        Icon(
-          icon,
-          size: 15,
-          color: Colors.grey.shade600,
-        ),
+        Icon(icon, size: 15, color: Colors.grey.shade600),
         const SizedBox(width: 6),
         Expanded(
           child: Text(
             text,
-            style: TextStyle(
-              fontSize: 12,
-              color: Colors.grey.shade700,
-            ),
+            style: TextStyle(fontSize: 12, color: Colors.grey.shade700),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),

@@ -1,9 +1,10 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:housekeeping_management_system/core/theme/app_theme.dart';
 
 /*Shared UI for log in screen and sign up screen (the navy blue and gold theme)
    This UI file is designed to reduce the repetittive widgets in both screens*/
 
-const authNavyBlue = Color(0xFF142C50);
+const authNavyBlue = AppColors.primaryIndigo;
 const authGold = Color(0xFFE7BD63);
 
 /// Colour of the text and icons that sit directly on the background image
@@ -11,7 +12,7 @@ const authGold = Color(0xFFE7BD63);
 /// line (e.g. to Colors.white) to suit your background image.
 const authOnBackground = authNavyBlue;
 
-const _cardShadow = Color(0x26142C50);
+const _cardShadow = Color(0x260D164F);
 const _errorColor = Color(0xFFB3261E);
 const _errorBackground = Color(0xFFFDECEA);
 const _infoBackground = Color(0x1AE7BD63);

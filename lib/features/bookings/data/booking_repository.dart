@@ -1,8 +1,8 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
+
 import 'booking.dart';
 
 class BookingRepository {
-
   //Initialise a Supabase client
   //App can communicate with the Supabase backend
   final SupabaseClient _supabase = Supabase.instance.client;
@@ -32,18 +32,14 @@ class BookingRepository {
         ''')
         .order('Service_Date');
 
-    return (response as List)
-        .map((item) => Booking.fromMap(item))
-        .toList();
+    return (response as List).map((item) => Booking.fromMap(item)).toList();
   }
 
   // Retrieve customers for the booking form
   Future<List<Map<String, dynamic>>> getCustomers() async {
     final response = await _supabase
         .from('Customer')
-        .select(
-      'Customer_ID, Customer_Name, Customer_Phone, Customer_Address',
-    )
+        .select('Customer_ID, Customer_Name, Customer_Phone, Customer_Address')
         .order('Customer_Name');
 
     //Convert response into a list of maps
@@ -57,7 +53,7 @@ class BookingRepository {
         .select(
           'Customer_ID, Customer(Customer_Name), Service_Frequency, '
           'Preferred_Day, Preferred_Time, Special_Request, Default_Price',
-    );
+        );
 
     return List<Map<String, dynamic>>.from(response);
   }
@@ -66,7 +62,7 @@ class BookingRepository {
   Future<List<Map<String, dynamic>>> getWorkers() async {
     final response = await _supabase
         .from('Worker')
-        .select('Worker_ID, Worker_Name, Worker_Phone')
+        .select('Worker_ID, Worker_Name, Worker_Phone, Worker_Type, Is_Active')
         .order('Worker_Name');
 
     return List<Map<String, dynamic>>.from(response);
@@ -82,11 +78,10 @@ class BookingRepository {
     final response = await _supabase
         .from('Payment')
         .insert({
-      'Payment_Date':
-      paymentDate?.toIso8601String().split('T').first,
-      'Payment_Method': paymentMethod,
-      'Payment_Status': paymentStatus,
-    })
+          'Payment_Date': paymentDate?.toIso8601String().split('T').first,
+          'Payment_Method': paymentMethod,
+          'Payment_Status': paymentStatus,
+        })
         .select('Payment_ID')
         .single();
 
@@ -103,10 +98,10 @@ class BookingRepository {
     await _supabase
         .from('Payment')
         .update({
-      'Payment_Status': paymentStatus,
-      'Payment_Date': paymentDate.toIso8601String().split('T')[0],
-      'Payment_Method': paymentMethod,
-    })
+          'Payment_Status': paymentStatus,
+          'Payment_Date': paymentDate.toIso8601String().split('T')[0],
+          'Payment_Method': paymentMethod,
+        })
         .eq('Payment_ID', paymentId);
   }
 
@@ -129,16 +124,15 @@ class BookingRepository {
     final response = await _supabase
         .from('Booking')
         .insert({
-      'Customer_ID': customerId,
-      'Payment_ID': paymentId,
-      'Service_Date':
-      serviceDate.toIso8601String().split('T').first,
-      'Service_Time': serviceTime,
-      'Service_Price': servicePrice,
-      'Service_Address': serviceAddress,
-      'Additional_Notes': additionalNotes,
-      'Auto_Schedule_ID': autoScheduleId,
-    })
+          'Customer_ID': customerId,
+          'Payment_ID': paymentId,
+          'Service_Date': serviceDate.toIso8601String().split('T').first,
+          'Service_Time': serviceTime,
+          'Service_Price': servicePrice,
+          'Service_Address': serviceAddress,
+          'Additional_Notes': additionalNotes,
+          'Auto_Schedule_ID': autoScheduleId,
+        })
         .select('Booking_ID')
         .single();
 
@@ -161,14 +155,13 @@ class BookingRepository {
     await _supabase
         .from('Booking')
         .update({
-      'Customer_ID': customerId,
-      'Service_Date':
-      serviceDate.toIso8601String().split('T').first,
-      'Service_Time': serviceTime,
-      'Service_Price': servicePrice,
-      'Service_Address': serviceAddress,
-      'Additional_Notes': additionalNotes,
-    })
+          'Customer_ID': customerId,
+          'Service_Date': serviceDate.toIso8601String().split('T').first,
+          'Service_Time': serviceTime,
+          'Service_Price': servicePrice,
+          'Service_Address': serviceAddress,
+          'Additional_Notes': additionalNotes,
+        })
         .eq('Booking_ID', bookingId);
   }
 
@@ -179,23 +172,15 @@ class BookingRepository {
   }) async {
     await _supabase
         .from('Booking')
-        .update({
-      'Additional_Notes': notes,
-    })
+        .update({'Additional_Notes': notes})
         .eq('Booking_ID', bookingId);
   }
 
   // Cancel a booking by deleting its assignment and booking record
   Future<void> cancelBooking(int bookingId) async {
-    await _supabase
-        .from('Assignment')
-        .delete()
-        .eq('Booking_ID', bookingId);
+    await _supabase.from('Assignment').delete().eq('Booking_ID', bookingId);
 
-    await _supabase
-        .from('Booking')
-        .delete()
-        .eq('Booking_ID', bookingId);
+    await _supabase.from('Booking').delete().eq('Booking_ID', bookingId);
   }
 
   // Check whether a worker is available during the requested time
@@ -219,8 +204,7 @@ class BookingRepository {
         .select('Booking_ID, Service_Time')
         .eq('Service_Date', dateString);
 
-    final bookings =
-    List<Map<String, dynamic>>.from(bookingResponse);
+    final bookings = List<Map<String, dynamic>>.from(bookingResponse);
 
     // Exclude the current booking when editing or reassigning
     final otherBookings = bookings.where((booking) {
@@ -243,8 +227,9 @@ class BookingRepository {
         .eq('Worker_ID', workerId)
         .inFilter('Booking_ID', bookingIds);
 
-    final assignedBookings =
-    List<Map<String, dynamic>>.from(assignmentResponse);
+    final assignedBookings = List<Map<String, dynamic>>.from(
+      assignmentResponse,
+    );
 
     final assignedBookingIds = assignedBookings.map((assignment) {
       return (assignment['Booking_ID'] as num).toInt();
@@ -258,8 +243,9 @@ class BookingRepository {
         continue;
       }
 
-      final existingTimes =
-      _getTimeInMinutes(booking['Service_Time'].toString());
+      final existingTimes = _getTimeInMinutes(
+        booking['Service_Time'].toString(),
+      );
 
       final existingStart = existingTimes[0];
       final existingEnd = existingTimes[1];
@@ -276,46 +262,78 @@ class BookingRepository {
     return true;
   }
 
-  // Assign a worker to a booking
-  Future<void> assignWorker({
+  // Assign multiple workers to a booking
+  Future<void> assignWorkers({
     required int bookingId,
-    required int workerId,
+    required List<int> workerIds,
     required DateTime serviceDate,
     required String serviceTime,
     required double assignmentHours,
   }) async {
     if (assignmentHours <= 0) {
-      throw ArgumentError(
-        'Assignment hours must be greater than zero.',
-      );
+      throw ArgumentError('Assignment hours must be greater than zero.');
     }
 
-    // Check worker availability first
+    // Remove duplicate worker IDs just in case
+    final uniqueWorkerIds = workerIds.toSet().toList();
+
+    // Check availability for every selected worker before modifying the database
+    for (final workerId in uniqueWorkerIds) {
+      final available = await isWorkerAvailable(
+        workerId: workerId,
+        serviceDate: serviceDate,
+        serviceTime: serviceTime,
+        excludeBookingId: bookingId,
+      );
+
+      if (!available) {
+        throw Exception(
+          'Worker ID $workerId already has another booking during this time.',
+        );
+      }
+    }
+
+    // Remove existing assignments for this booking
+    await _supabase.from('Assignment').delete().eq('Booking_ID', bookingId);
+
+    // Insert all newly selected workers in one call
+    if (uniqueWorkerIds.isNotEmpty) {
+      final rows = uniqueWorkerIds
+          .map(
+            (workerId) => {
+              'Booking_ID': bookingId,
+              'Worker_ID': workerId,
+              'Assignment_Hours': assignmentHours,
+            },
+          )
+          .toList();
+
+      await _supabase.from('Assignment').insert(rows);
+    }
+  }
+
+  // Add one worker to a booking without removing its existing assignments.
+  Future<void> addWorkerToBooking({
+    required int bookingId,
+    required int workerId,
+    required DateTime serviceDate,
+    required String serviceTime,
+  }) async {
     final available = await isWorkerAvailable(
       workerId: workerId,
       serviceDate: serviceDate,
       serviceTime: serviceTime,
       excludeBookingId: bookingId,
     );
-
     if (!available) {
-      throw Exception(
-        'This worker already has another booking during this time.',
-      );
+      throw Exception('Worker already has an overlapping booking.');
     }
 
-    // Remove the previous assignment for this booking
-    await _supabase
-        .from('Assignment')
-        .delete()
-        .eq('Booking_ID', bookingId);
-
-    // Create the new assignment
-    await _supabase.from('Assignment').insert({
+    await _supabase.from('Assignment').upsert({
       'Booking_ID': bookingId,
       'Worker_ID': workerId,
-      'Assignment_Hours': assignmentHours,
-    });
+      'Assignment_Hours': calculateAssignmentHours(serviceTime),
+    }, onConflict: 'Booking_ID,Worker_ID', ignoreDuplicates: true);
   }
 
   // Calculate assignment hours from the service time
@@ -335,18 +353,14 @@ class BookingRepository {
     final times = serviceTime.split('-');
 
     if (times.length != 2) {
-      throw FormatException(
-        'Invalid service time format. Use HH:mm-HH:mm.',
-      );
+      throw FormatException('Invalid service time format. Use HH:mm-HH:mm.');
     }
 
     int convertToMinutes(String time) {
       final parts = time.trim().split(':');
 
       if (parts.length != 2) {
-        throw FormatException(
-          'Invalid time: $time. Use HH:mm format.',
-        );
+        throw FormatException('Invalid time: $time. Use HH:mm format.');
       }
 
       final hour = int.tryParse(parts[0]);
@@ -368,9 +382,7 @@ class BookingRepository {
     final end = convertToMinutes(times[1]);
 
     if (end <= start) {
-      throw ArgumentError(
-        'End time must be later than start time.',
-      );
+      throw ArgumentError('End time must be later than start time.');
     }
 
     return [start, end];

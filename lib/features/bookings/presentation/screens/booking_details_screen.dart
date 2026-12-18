@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:housekeeping_management_system/core/theme/app_theme.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/booking.dart';
@@ -8,19 +9,15 @@ import 'create_booking_screen.dart';
 class BookingDetailsScreen extends ConsumerStatefulWidget {
   final Booking booking;
 
-  const BookingDetailsScreen({
-    super.key,
-    required this.booking,
-  });
+  const BookingDetailsScreen({super.key, required this.booking});
 
   @override
   ConsumerState<BookingDetailsScreen> createState() =>
       _BookingDetailsScreenState();
 }
 
-class _BookingDetailsScreenState
-    extends ConsumerState<BookingDetailsScreen> {
-  static const Color primaryIndigo = Color(0xFF1A237E);
+class _BookingDetailsScreenState extends ConsumerState<BookingDetailsScreen> {
+  static const Color primaryIndigo = AppColors.primaryIndigo;
   static const Color secondaryYellow = Color(0xFFFBC02D);
 
   late final TextEditingController notesController;
@@ -49,7 +46,6 @@ class _BookingDetailsScreenState
       backgroundColor: const Color(0xFFF5F6FC),
 
       appBar: AppBar(
-        backgroundColor: primaryIndigo,
         foregroundColor: Colors.white,
         title: const Text('Booking Details'),
       ),
@@ -95,20 +91,13 @@ class _BookingDetailsScreenState
           _detailCard([
             _detailRow(
               'Customer',
-              booking.customerName.isEmpty
-                  ? 'Unknown'
-                  : booking.customerName,
+              booking.customerName.isEmpty ? 'Unknown' : booking.customerName,
             ),
             _detailRow(
               'Phone',
-              booking.customerPhone.isEmpty
-                  ? '-'
-                  : booking.customerPhone,
+              booking.customerPhone.isEmpty ? '-' : booking.customerPhone,
             ),
-            _detailRow(
-              'Address',
-              booking.serviceAddress,
-            ),
+            _detailRow('Address', booking.serviceAddress),
           ]),
 
           const SizedBox(height: 20),
@@ -117,27 +106,15 @@ class _BookingDetailsScreenState
           _sectionTitle('Booking Information'),
 
           _detailCard([
-            _detailRow(
-              'Date',
-              _formatDate(booking.serviceDate),
-            ),
-            _detailRow(
-              'Service Time',
-              booking.serviceTime,
-            ),
+            _detailRow('Date', _formatDate(booking.serviceDate)),
+            _detailRow('Service Time', booking.serviceTime),
             _detailRow(
               'Service Price',
               'RM ${booking.servicePrice.toStringAsFixed(2)}',
             ),
 
-            _detailRow(
-              'Payment Status',
-              booking.paymentStatus,
-            ),
-            _detailRow(
-              'Assigned Worker',
-              booking.workerName ?? 'Not assigned',
-            ),
+            _detailRow('Payment Status', booking.paymentStatus),
+            _detailRow('Assigned Worker', booking.workerNamesDisplay),
           ]),
 
           const SizedBox(height: 20),
@@ -204,10 +181,7 @@ class _BookingDetailsScreenState
           // Cancel Booking
           TextButton.icon(
             onPressed: _cancelBooking,
-            icon: const Icon(
-              Icons.delete_outline,
-              color: Colors.red,
-            ),
+            icon: const Icon(Icons.delete_outline, color: Colors.red),
             label: const Text(
               'Cancel Booking',
               style: TextStyle(color: Colors.red),
@@ -268,20 +242,14 @@ class _BookingDetailsScreenState
             width: 115,
             child: Text(
               label,
-              style: TextStyle(
-                color: Colors.grey.shade600,
-                fontSize: 13,
-              ),
+              style: TextStyle(color: Colors.grey.shade600, fontSize: 13),
             ),
           ),
 
           Expanded(
             child: Text(
               value,
-              style: const TextStyle(
-                fontWeight: FontWeight.w600,
-                fontSize: 13,
-              ),
+              style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
             ),
           ),
         ],
@@ -303,27 +271,23 @@ class _BookingDetailsScreenState
       await ref
           .read(bookingRepositoryProvider)
           .updateBookingNotes(
-        bookingId: widget.booking.bookingId,
-        notes: notesController.text.trim(),
-      );
+            bookingId: widget.booking.bookingId,
+            notes: notesController.text.trim(),
+          );
 
       ref.invalidate(bookingProvider);
 
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Notes updated successfully!'),
-        ),
+        const SnackBar(content: Text('Notes updated successfully!')),
       );
     } catch (error) {
       if (!mounted) return;
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Unable to update notes: $error'),
-        ),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Unable to update notes: $error')));
     } finally {
       if (mounted) {
         setState(() => isSaving = false);
@@ -389,78 +353,74 @@ class _BookingDetailsScreenState
       if (availableWorkers.isEmpty) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text(
-              'No workers are available for this booking time.',
-            ),
+            content: Text('No workers are available for this booking time.'),
           ),
         );
         return;
       }
 
-      // Set the currently assigned worker as default
-      int? selectedWorker = widget.booking.workerId;
+      final Set<int> selectedWorkers = widget.booking.workerIds
+          .where(
+            (id) => availableWorkers.any(
+              (w) => (w['Worker_ID'] as num).toInt() == id,
+            ),
+          )
+          .toSet();
 
-      /* If the existing worker is no longer available,
-         clear the selection */
-      if (selectedWorker != null &&
-          !availableWorkers.any(
-                (worker) => (worker['Worker_ID'] as num).toInt() ==
-                selectedWorker,
-          )) {
-        selectedWorker = null;
-      }
-
-      // Display only available workers
-      final chosenWorker = await showDialog<int>(
+      final chosenWorkers = await showDialog<List<int>>(
         context: context,
         builder: (dialogContext) {
           return StatefulBuilder(
             builder: (context, setDialogState) {
               return AlertDialog(
-                title: const Text('Assign Worker'),
+                title: const Text('Assign Workers'),
+                content: SizedBox(
+                  width: double.maxFinite,
+                  child: SingleChildScrollView(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: availableWorkers.map((worker) {
+                        final workerId = (worker['Worker_ID'] as num).toInt();
+                        final workerName =
+                            worker['Worker_Name']?.toString() ??
+                            'Unnamed Worker';
+                        final isSelected = selectedWorkers.contains(workerId);
 
-                content: DropdownButtonFormField<int>(
-                  initialValue: selectedWorker,
-                  isExpanded: true,
-                  decoration: const InputDecoration(
-                    labelText: 'Select Available Worker',
-                    border: OutlineInputBorder(),
+                        return CheckboxListTile(
+                          value: isSelected,
+                          activeColor: primaryIndigo,
+                          controlAffinity: ListTileControlAffinity.leading,
+                          title: Text(workerName),
+                          subtitle: Text(
+                            worker['Worker_Type']?.toString() ??
+                                'No type specified',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: Colors.grey.shade600,
+                            ),
+                          ),
+                          onChanged: (checked) {
+                            setDialogState(() {
+                              if (checked == true) {
+                                selectedWorkers.add(workerId);
+                              } else {
+                                selectedWorkers.remove(workerId);
+                              }
+                            });
+                          },
+                        );
+                      }).toList(),
+                    ),
                   ),
-
-                  items: availableWorkers.map((worker) {
-                    return DropdownMenuItem<int>(
-                      value: (worker['Worker_ID'] as num).toInt(),
-                      child: Text(
-                        worker['Worker_Name']?.toString() ??
-                            'Unnamed Worker',
-                      ),
-                    );
-                  }).toList(),
-
-                  onChanged: (value) {
-                    setDialogState(() {
-                      selectedWorker = value;
-                    });
-                  },
                 ),
-
                 actions: [
                   TextButton(
-                    onPressed: () {
-                      Navigator.pop(dialogContext);
-                    },
+                    onPressed: () => Navigator.pop(dialogContext),
                     child: const Text('Cancel'),
                   ),
-
                   ElevatedButton(
-                    onPressed: selectedWorker == null
-                        ? null
-                        : () {
-                      Navigator.pop(
-                        dialogContext,
-                        selectedWorker,
-                      );
-                    },
+                    onPressed: () =>
+                        Navigator.pop(dialogContext, selectedWorkers.toList()),
                     child: const Text('Save'),
                   ),
                 ],
@@ -470,21 +430,23 @@ class _BookingDetailsScreenState
         },
       );
 
-      // If cancelled, do nothing
-      if (chosenWorker == null) return;
+      if (chosenWorkers == null) return;
 
-      // No change in worker
-      if (chosenWorker == widget.booking.workerId) return;
+      // Check if the selection actually changed
+      final previousSet = widget.booking.workerIds.toSet();
+      final newSet = chosenWorkers.toSet();
+      if (previousSet.length == newSet.length &&
+          previousSet.containsAll(newSet)) {
+        return;
+      }
 
-      // Calculate assignment hours
       final assignmentHours = repository.calculateAssignmentHours(
         widget.booking.serviceTime,
       );
 
-      // Assign the selected worker
-      await repository.assignWorker(
+      await repository.assignWorkers(
         bookingId: widget.booking.bookingId,
-        workerId: chosenWorker,
+        workerIds: chosenWorkers,
         serviceDate: widget.booking.serviceDate,
         serviceTime: widget.booking.serviceTime,
         assignmentHours: assignmentHours,
@@ -497,21 +459,16 @@ class _BookingDetailsScreenState
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Worker assignment updated!'),
-        ),
+        const SnackBar(content: Text('Worker assignment updated!')),
       );
 
       // Return to the previous screen to refresh booking details.
       Navigator.pop(context, true);
-
     } catch (error) {
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Unable to assign worker: $error'),
-        ),
+        SnackBar(content: Text('Unable to assign worker: $error')),
       );
     }
   }
@@ -525,7 +482,7 @@ class _BookingDetailsScreenState
 
         content: const Text(
           'Are you sure you want to cancel this booking? '
-              'This action will delete the booking record.',
+          'This action will delete the booking record.',
         ),
 
         actions: [
@@ -535,9 +492,7 @@ class _BookingDetailsScreenState
           ),
 
           ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.red,
-            ),
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
             onPressed: () => Navigator.pop(context, true),
             child: const Text(
               'Cancel Booking',
@@ -564,9 +519,7 @@ class _BookingDetailsScreenState
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Unable to cancel booking: $error'),
-        ),
+        SnackBar(content: Text('Unable to cancel booking: $error')),
       );
     }
   }

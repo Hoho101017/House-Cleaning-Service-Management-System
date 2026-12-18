@@ -1,12 +1,13 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:housekeeping_management_system/core/theme/app_theme.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/worker.dart';
 import '../../providers/worker_provider.dart';
 
 // Theme colour used
-const Color _primaryIndigo = Color(0xFF1A237E);
-const Color _darkIndigo = Color(0xFF0D164F);
+const Color _primaryIndigo = AppColors.primaryIndigo;
+const Color _darkIndigo = AppColors.darkIndigo;
 const Color _secondaryYellow = Color(0xFFFBC02D);
 const Color _lightYellow = Color(0xFFFFF8E1);
 const Color _background = Color(0xFFF5F6FC);
@@ -85,7 +86,7 @@ class _HeaderBanner extends StatelessWidget {
       padding: const EdgeInsets.all(22),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-          colors: [Color(0xFF3949AB), _primaryIndigo],
+          colors: [_primaryIndigo, AppColors.appBar],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
@@ -337,7 +338,6 @@ class _WorkerProfileDetailsPageState
     return Scaffold(
       backgroundColor: _background,
       appBar: AppBar(
-        backgroundColor: _primaryIndigo,
         foregroundColor: Colors.white,
         elevation: 0,
         title: Text(
