@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/worker.dart';
 import '../../providers/worker_provider.dart';
 import 'worker_detail.dart';
+import 'worker_add.dart';
 
 // Theme colour used
 const Color _primaryIndigo = Color(0xFF1A237E);
@@ -52,6 +53,22 @@ class WorkerProfilePage extends ConsumerWidget {
           'Worker Profile',
           style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
         ),
+        actions: [
+          IconButton(
+            tooltip: 'Add Worker',
+            icon: const Icon(Icons.person_add_alt_1),
+            onPressed: () async {
+              final result = await Navigator.of(context).push<bool>(
+                MaterialPageRoute(builder: (_) => const AddWorkerPage()),
+              );
+
+              if (result == true) {
+                await _refresh(ref);
+              }
+            },
+          ),
+          const SizedBox(width: 8),
+        ],
       ),
       body: SafeArea(
         child: workers.when(

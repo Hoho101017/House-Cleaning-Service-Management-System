@@ -1,116 +1,103 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
-import 'package:housekeeping_management_system/core/named_routes/app_routes.dart';
 
-import 'authentication_ui.dart';
+import '../../data/auth.dart';
+import '../../providers/auth_provider.dart';
+import 'auth_ui.dart';
 
-class LoginPage extends StatefulWidget {
-  const LoginPage({super.key});
+/* Admin Log In: email and password. When the login succeeds the auth
+   session changes and AuthGate shows the dashboard, so there is no
+   navigation code here*/
+class LoginPage extends ConsumerStatefulWidget {
+  const LoginPage({super.key, required this.onShowSignUp});
+
+  /// Called when the admin taps "Sign Up". AuthGate switches the page.
+  final VoidCallback onShowSignUp;
 
   @override
-  State<LoginPage> createState() => _LoginPageState();
+  ConsumerState<LoginPage> createState() => _LoginPageState();
 }
 
-class _LoginPageState extends State<LoginPage> {
+class _LoginPageState extends ConsumerState<LoginPage> {
   final _formKey = GlobalKey<FormState>();
-  final _emailController = TextEditingController();
-  final _passwordController = TextEditingController();
+  final _email = TextEditingController();
+  final _password = TextEditingController();
 
   bool _isLoading = false;
+  String? _error;
 
   @override
   void dispose() {
-    _emailController.dispose();
-    _passwordController.dispose();
+    _email.dispose();
+    _password.dispose();
     super.dispose();
   }
 
-  // ------LOGIN FUNCTIONALITY BY SUPABASE-------------------
+  Future<void> _submit() async {
+    if (_isLoading) return;
+    if (!(_formKey.currentState?.validate() ?? false)) return;
 
-  Future<void> _login() async {
-    if (!_formKey.currentState!.validate()) return;
-
-    setState(() => _isLoading = true);
-
+    setState(() {
+      _isLoading = true;
+      _error = null;
+    });
     try {
-      await Supabase.instance.client.auth.signInWithPassword(
-        email: _emailController.text.trim(),
-        password: _passwordController.text,
-      );
-      if (!mounted) return;
-
-      _showMessage('Login successful!');
-      _openHome();
-    } on AuthException catch (e) {
-      _showMessage('Login failed: ${e.message}', isError: true);
-    } catch (_) {
-      _showMessage('Something went wrong. Please try again.', isError: true);
+      await ref
+          .read(authRepositoryProvider)
+          .signIn(email: _email.text, password: _password.text);
+      // AuthGate takes over once the session exists.
+    } on AuthFailure catch (e) {
+      if (mounted) setState(() => _error = e.message);
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
   }
 
-  void _openHome() {
-    Navigator.pushReplacementNamed(context, AppRoutes.dashboard);
-  }
-
-  void _openSignUp() {
-    Navigator.pushNamed(context, AppRoutes.signup);
-  }
-
-  void _showMessage(String message, {bool isError = false}) {
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        backgroundColor: isError ? Colors.red : authNavyBlue,
-      ),
-    );
-  }
-
-  String? _validatePassword(String? value) {
-    if (value == null || value.isEmpty) return 'Please enter your password';
-    return null;
-  }
-
-  // -----------LOGIN BUILDER-------------------
-
   @override
   Widget build(BuildContext context) {
     return AuthScaffold(
-      title: 'Login',
+      title: 'Housekeeping Management',
       header: const AuthHeader(
-        icon: Icons.login,
+        icon: Icons.person_rounded,
         title: 'Welcome Back!',
-        subtitle: 'Please login to continue',
+        subtitle: 'Log in with your admin email and password.',
       ),
       card: AuthCard(
         formKey: _formKey,
-        title: 'Login Details',
+        title: 'Admin Log In',
         children: [
+          if (_error != null) ...[
+            AuthNotice(message: _error!, isError: true),
+            const SizedBox(height: 16),
+          ],
           AuthTextField(
-            controller: _emailController,
-            label: 'Email Address',
+            controller: _email,
+            label: 'Email',
             icon: Icons.email_outlined,
             keyboardType: TextInputType.emailAddress,
+            textInputAction: TextInputAction.next,
+            autofillHints: const [AutofillHints.email],
             validator: validateEmail,
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 16),
           AuthPasswordField(
-            controller: _passwordController,
-            validator: _validatePassword,
+            controller: _password,
+            validator: validateLoginPassword,
+            textInputAction: TextInputAction.done,
+            onFieldSubmitted: (_) => _submit(),
+            autofillHints: const [AutofillHints.password],
           ),
-          const SizedBox(height: 28),
+          const SizedBox(height: 24),
           AuthSubmitButton(
-            label: 'LOGIN',
+            label: 'Log In',
             isLoading: _isLoading,
-            onPressed: _login,
+            onPressed: _submit,
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 12),
           AuthSwitchLink(
             prompt: "Don't have an account?",
             actionLabel: 'Sign Up',
-            onPressed: _openSignUp,
+            onPressed: widget.onShowSignUp,
           ),
         ],
       ),

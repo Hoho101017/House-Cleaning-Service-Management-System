@@ -68,6 +68,10 @@ class HomePage extends StatelessWidget {
               Navigator.pushNamed(context, AppRoutes.bookingSchedule);
               break;
 
+            case 'Worker Workload':
+              Navigator.pushNamed(context, AppRoutes.workerWorkload);
+              break;
+
             case 'Payment Tracking':
               Navigator.pushNamed(context, AppRoutes.paymentTracking);
               break;
@@ -77,14 +81,14 @@ class HomePage extends StatelessWidget {
           }
         },
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(14),
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               // Module icon
               Container(
-                width: 48,
-                height: 48,
+                width: 42,
+                height: 42,
                 decoration: BoxDecoration(
                   color: lightYellow,
                   borderRadius: BorderRadius.circular(14),
@@ -92,11 +96,11 @@ class HomePage extends StatelessWidget {
                 child: Icon(
                   module['icon'] as IconData,
                   color: primaryIndigo,
-                  size: 25,
+                  size: 30,
                 ),
               ),
 
-              const Spacer(),
+              const SizedBox(height: 10),
 
               // Module title
               Text(
@@ -121,40 +125,29 @@ class HomePage extends StatelessWidget {
   Widget _buildWelcomeBanner() {
     return Container(
       width: double.infinity,
-      height: 180,
-      margin: EdgeInsets.zero,
+      height: 205,
+
+      // Keep the banner shadow
       decoration: BoxDecoration(
         boxShadow: [
           BoxShadow(
-            color: darkIndigo.withValues(alpha: 0.18),
-            blurRadius: 14,
-            offset: const Offset(0, 6),
+            color: darkIndigo.withValues(alpha: 0.12),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
           ),
         ],
-        image: const DecorationImage(
-          image: AssetImage('assets/images/homepage_card.png'),
-          fit: BoxFit.cover,
-          alignment: Alignment.center,
-        ),
       ),
-      child: ClipRRect(
+
+      // Clip the image within the banner
+      child: ClipRect(
         child: Stack(
           children: [
-            // Dark background overlay
+            // Display the banner image without adding any overlay
             Positioned.fill(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.centerLeft,
-                    end: Alignment.centerRight,
-                    colors: [
-                      darkIndigo.withValues(alpha: 0.88),
-                      darkIndigo.withValues(alpha: 0.65),
-                      darkIndigo.withValues(alpha: 0.12),
-                    ],
-                    stops: const [0.0, 0.55, 1.0],
-                  ),
-                ),
+              child: Image.asset(
+                'assets/images/homepage_card.png',
+                fit: BoxFit.fill,
+                alignment: Alignment.center,
               ),
             ),
 
@@ -170,6 +163,7 @@ class HomePage extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    // Administrator label
                     Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 13,
@@ -190,16 +184,15 @@ class HomePage extends StatelessWidget {
                       ),
                     ),
 
-                    const SizedBox(height: 5),
+                    const SizedBox(height: 1),
 
-                    // Main welcome heading
+                    // Welcome heading
                     const Text(
                       'Welcome Back!',
                       style: TextStyle(
                         color: Colors.white,
                         fontSize: 25,
                         fontWeight: FontWeight.bold,
-                        letterSpacing: 0.2,
                       ),
                     ),
 
@@ -217,9 +210,6 @@ class HomePage extends StatelessWidget {
                         ),
                       ),
                     ),
-
-                    const SizedBox(height: 12),
-
                   ],
                 ),
               ),
@@ -230,7 +220,6 @@ class HomePage extends StatelessWidget {
     );
   }
 
-
   // ------------------ MAIN BUILD ------------------
 
   @override
@@ -239,22 +228,16 @@ class HomePage extends StatelessWidget {
       backgroundColor: backgroundColor,
 
       appBar: AppBar(
-        backgroundColor: darkIndigo,
+        backgroundColor: const Color(0xFF03152F),
         foregroundColor: Colors.white,
         elevation: 0,
+        scrolledUnderElevation: 0,
         title: const Text(
           'HKMS',
-          style: TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.bold,
-          ),
+          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
         ),
         centerTitle: false,
-        actions: [
-          NotificationBell(
-            key: const Key('notification_bell'),
-          ),
-        ],
+        actions: [NotificationBell(key: const Key('notification_bell'))],
       ),
 
       // Dashboard content
@@ -275,17 +258,7 @@ class HomePage extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Section heading
-                    const Text(
-                      'Management Modules',
-                      style: TextStyle(
-                        fontSize: 19,
-                        fontWeight: FontWeight.bold,
-                        color: darkText,
-                      ),
-                    ),
-
-                    const SizedBox(height: 6),
+                    const SizedBox(height: 1),
 
                     // Eight module cards
                     GridView.builder(
@@ -293,12 +266,12 @@ class HomePage extends StatelessWidget {
                       physics: const NeverScrollableScrollPhysics(),
                       itemCount: modules.length,
                       gridDelegate:
-                      const SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: 2,
-                        crossAxisSpacing: 12,
-                        mainAxisSpacing: 12,
-                        childAspectRatio: 1.05,
-                      ),
+                          const SliverGridDelegateWithFixedCrossAxisCount(
+                            crossAxisCount: 2,
+                            crossAxisSpacing: 12,
+                            mainAxisSpacing: 12,
+                            childAspectRatio: 1.5,
+                          ),
                       itemBuilder: (context, index) {
                         return _buildModuleCard(context, modules[index]);
                       },
