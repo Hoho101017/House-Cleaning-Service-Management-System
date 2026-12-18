@@ -3,6 +3,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../customer/presentation/screens/customer_add.dart';
 import '../../data/booking.dart';
 import '../../providers/booking_provider.dart';
 
@@ -129,7 +130,32 @@ class _CreateBookingScreenState extends ConsumerState<CreateBookingScreen> {
       child: ListView(
         padding: const EdgeInsets.all(20),
         children: [
-          _sectionTitle('Customer Information'),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              _sectionTitle('Customer Information'),
+
+              IconButton(
+                tooltip: 'Add New Customer',
+                icon: const Icon(
+                  Icons.person_add_alt_1,
+                  color: primaryIndigo,
+                ),
+                onPressed: () async {
+                  final result = await Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => const AddCustomerPage(),
+                    ),
+                  );
+
+                  if (result == true) {
+                    ref.invalidate(bookingProvider);
+                  }
+                },
+              ),
+            ],
+          ),
+
           const SizedBox(height: 12),
 
           Autocomplete<Map<String, dynamic>>(
