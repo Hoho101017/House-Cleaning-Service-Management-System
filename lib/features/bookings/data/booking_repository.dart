@@ -62,7 +62,7 @@ class BookingRepository {
   Future<List<Map<String, dynamic>>> getWorkers() async {
     final response = await _supabase
         .from('Worker')
-        .select('Worker_ID, Worker_Name, Worker_Phone, Worker_Type')
+        .select('Worker_ID, Worker_Name, Worker_Phone, Worker_Type, Is_Active')
         .order('Worker_Name');
 
     return List<Map<String, dynamic>>.from(response);
@@ -310,6 +310,30 @@ class BookingRepository {
 
       await _supabase.from('Assignment').insert(rows);
     }
+  }
+
+  // Add one worker to a booking without removing its existing assignments.
+  Future<void> addWorkerToBooking({
+    required int bookingId,
+    required int workerId,
+    required DateTime serviceDate,
+    required String serviceTime,
+  }) async {
+    final available = await isWorkerAvailable(
+      workerId: workerId,
+      serviceDate: serviceDate,
+      serviceTime: serviceTime,
+      excludeBookingId: bookingId,
+    );
+    if (!available) {
+      throw Exception('Worker already has an overlapping booking.');
+    }
+
+    await _supabase.from('Assignment').upsert({
+      'Booking_ID': bookingId,
+      'Worker_ID': workerId,
+      'Assignment_Hours': calculateAssignmentHours(serviceTime),
+    }, onConflict: 'Booking_ID,Worker_ID', ignoreDuplicates: true);
   }
 
   // Calculate assignment hours from the service time
