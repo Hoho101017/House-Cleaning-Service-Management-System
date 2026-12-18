@@ -123,13 +123,13 @@ class BottomNavBar extends ConsumerWidget {
               height: 64,
               child: Center(
                 child: GestureDetector(
+                  // Open Create Booking as a full-screen page.
+                  // This hides the Bottom Navigation Bar.
                   onTap: () {
-
-                    // Open Create Booking inside the Nested Navigator.
-                    navigatorKey.currentState?.push(
+                    Navigator.push(
+                      context,
                       MaterialPageRoute(
-                        settings: const RouteSettings(name: '/create-booking'),
-                        builder: (_) => const CreateBookingScreen(),
+                        builder: (context) => const CreateBookingScreen(),
                       ),
                     );
                   },

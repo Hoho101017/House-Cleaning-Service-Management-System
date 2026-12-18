@@ -76,11 +76,30 @@ class MonthlyCashFlowPage extends ConsumerWidget {
     if (picked != null) ref.read(cashFlowMonthProvider.notifier).set(picked);
   }
 
+  static bool _isToday(DateTime d) {
+    final n = DateTime.now();
+    return d.year == n.year && d.month == n.month && d.day == n.day;
+  }
+
+  Future<void> _pickDay(BuildContext context, WidgetRef ref) async {
+    final now = DateTime.now();
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: ref.read(cashFlowDayProvider),
+      firstDate: DateTime(2020),
+      lastDate: DateTime(now.year, now.month, now.day),
+      helpText: 'Pick a day',
+    );
+    if (picked != null) ref.read(cashFlowDayProvider.notifier).set(picked);
+  }
+
   // ------------------------------------------------------------ build
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final month = ref.watch(cashFlowMonthProvider);
-    final annual = ref.watch(cashFlowModeProvider) == CashFlowMode.annual;
+    final mode = ref.watch(cashFlowModeProvider);
+    final day = ref.watch(cashFlowDayProvider);
+    final annual = mode == CashFlowMode.annual;
     final async = ref.watch(cashFlowYearDataProvider);
     final YearData? data = async.when(
       data: (d) => d,
@@ -111,26 +130,46 @@ class MonthlyCashFlowPage extends ConsumerWidget {
       body: Column(
         children: [
           _ModeToggle(
-            annual: annual,
-            onChanged: (a) => ref
-                .read(cashFlowModeProvider.notifier)
-                .set(a ? CashFlowMode.annual : CashFlowMode.monthly),
+            mode: mode,
+            onChanged: (m) {
+              if (m == CashFlowMode.daily) {
+                // Opening Daily always starts on today.
+                ref.read(cashFlowDayProvider.notifier).set(DateTime.now());
+              }
+              ref.read(cashFlowModeProvider.notifier).set(m);
+            },
           ),
-          _PeriodBar(
-            month: month,
-            annual: annual,
-            onPrev: () => ref.read(cashFlowMonthProvider.notifier).set(
-              annual
-                  ? DateTime(month.year - 1, month.month)
-                  : DateTime(month.year, month.month - 1),
+          if (mode == CashFlowMode.daily)
+            _DayBar(
+              day: day,
+              onPrev: () => ref.read(cashFlowDayProvider.notifier).set(
+                DateTime(day.year, day.month, day.day - 1),
+              ),
+              onNext: _isToday(day)
+                  ? null
+                  : () => ref.read(cashFlowDayProvider.notifier).set(
+                DateTime(day.year, day.month, day.day + 1),
+              ),
+              onPick: () => _pickDay(context, ref),
+              onToday: () =>
+                  ref.read(cashFlowDayProvider.notifier).set(DateTime.now()),
+            )
+          else
+            _PeriodBar(
+              month: month,
+              annual: annual,
+              onPrev: () => ref.read(cashFlowMonthProvider.notifier).set(
+                annual
+                    ? DateTime(month.year - 1, month.month)
+                    : DateTime(month.year, month.month - 1),
+              ),
+              onNext: () => ref.read(cashFlowMonthProvider.notifier).set(
+                annual
+                    ? DateTime(month.year + 1, month.month)
+                    : DateTime(month.year, month.month + 1),
+              ),
+              onTap: annual ? null : () => _pickMonth(context, ref),
             ),
-            onNext: () => ref.read(cashFlowMonthProvider.notifier).set(
-              annual
-                  ? DateTime(month.year + 1, month.month)
-                  : DateTime(month.year, month.month + 1),
-            ),
-            onTap: annual ? null : () => _pickMonth(context, ref),
-          ),
           Expanded(
             child: async.when(
               loading: () => const Center(child: CircularProgressIndicator()),
@@ -164,7 +203,7 @@ class MonthlyCashFlowPage extends ConsumerWidget {
               data: (d) => RefreshIndicator(
                 onRefresh: () async =>
                     ref.refresh(cashFlowYearDataProvider.future),
-                child: _content(d, month, annual),
+                child: _content(d, month, mode, day),
               ),
             ),
           ),
@@ -173,8 +212,9 @@ class MonthlyCashFlowPage extends ConsumerWidget {
     );
   }
 
-  Widget _content(YearData d, DateTime month, bool annual) {
-    if (annual) return _annualContent(d);
+  Widget _content(YearData d, DateTime month, CashFlowMode mode, DateTime day) {
+    if (mode == CashFlowMode.annual) return _annualContent(d);
+    if (mode == CashFlowMode.daily) return _dailyContent(d, day);
     final m = d.months[month.month - 1];
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
@@ -230,6 +270,46 @@ class MonthlyCashFlowPage extends ConsumerWidget {
         _BarCard(d: d, selectedMonth: month.month),
         const SizedBox(height: 12),
         _AnnualCard(d: d),
+      ],
+    );
+  }
+
+  /// Daily view: ONE day (today by default; the arrows move day by day). Same top cards, then today's lines
+  /// (green = income, red = expense).
+  Widget _dailyContent(YearData d, DateTime day) {
+    final g = d.dayGroup(day);
+    final income = g?.income ?? 0;
+    final expense = g?.expense ?? 0;
+
+    return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+      children: [
+        _NetCard(net: income - expense),
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            Expanded(
+              child: _MiniStat(
+                label: 'Total Income',
+                value: income,
+                color: _green,
+                icon: Icons.south_west_rounded,
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: _MiniStat(
+                label: 'Total Expenses',
+                value: expense,
+                color: _red,
+                icon: Icons.north_east_rounded,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        _DayList(date: day, group: g),
       ],
     );
   }
@@ -803,15 +883,15 @@ class _AnnualCard extends StatelessWidget {
   }
 }
 
-/// [Monthly | Annual] switch.
+/// [Daily | Monthly | Annual] switch.
 class _ModeToggle extends StatelessWidget {
-  const _ModeToggle({required this.annual, required this.onChanged});
+  const _ModeToggle({required this.mode, required this.onChanged});
 
-  final bool annual;
-  final ValueChanged<bool> onChanged;
+  final CashFlowMode mode;
+  final ValueChanged<CashFlowMode> onChanged;
 
-  Widget _seg(String label, bool value) {
-    final selected = annual == value;
+  Widget _seg(String label, CashFlowMode value) {
+    final selected = mode == value;
     return Expanded(
       child: GestureDetector(
         onTap: () => onChanged(value),
@@ -846,7 +926,262 @@ class _ModeToggle extends StatelessWidget {
           color: const Color(0xFFE8EAF6),
           borderRadius: BorderRadius.circular(14),
         ),
-        child: Row(children: [_seg('Monthly', false), _seg('Annual', true)]),
+        child: Row(
+          children: [
+            _seg('Daily', CashFlowMode.daily),
+            _seg('Monthly', CashFlowMode.monthly),
+            _seg('Annual', CashFlowMode.annual),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Top bar of the Daily view: previous day / date / next day.
+class _DayBar extends StatelessWidget {
+  const _DayBar({
+    required this.day,
+    required this.onPrev,
+    required this.onNext,
+    required this.onPick,
+    required this.onToday,
+  });
+
+  final DateTime day;
+  final VoidCallback onPrev;
+  final VoidCallback? onNext; // null = already on today
+  final VoidCallback onPick;
+  final VoidCallback onToday;
+
+  bool get _isToday {
+    final n = DateTime.now();
+    return day.year == n.year && day.month == n.month && day.day == n.day;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
+      child: Column(
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              IconButton(
+                tooltip: 'Previous day',
+                onPressed: onPrev,
+                icon: const Icon(Icons.chevron_left),
+              ),
+              Flexible(
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(8),
+                  onTap: onPick,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 8,
+                    ),
+                    child: Text(
+                      '${_isToday ? 'Today · ' : ''}${DateFormat('EEE, d MMM yyyy').format(day)}',
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              IconButton(
+                tooltip: 'Next day',
+                onPressed: onNext,
+                icon: const Icon(Icons.chevron_right),
+              ),
+            ],
+          ),
+          if (!_isToday)
+            TextButton.icon(
+              onPressed: onToday,
+              icon: const Icon(Icons.today_rounded, size: 18),
+              label: const Text('Back to today'),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The chosen day's lines: green = income, red = expense.
+class _DayList extends StatelessWidget {
+  const _DayList({required this.date, required this.group});
+
+  final DateTime date;
+  final DayGroup? group;
+
+  @override
+  Widget build(BuildContext context) {
+    final g = group;
+    final now = DateTime.now();
+    final isToday =
+        date.year == now.year && date.month == now.month && date.day == now.day;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(left: 4, bottom: 8),
+          child: Text(
+            isToday
+                ? "Today's income & expenses"
+                : 'Income & expenses · ${DateFormat('d MMM').format(date)}',
+            style: const TextStyle(
+              fontWeight: FontWeight.bold,
+              fontSize: 15,
+              color: Color(0xFF263238),
+            ),
+          ),
+        ),
+        if (g == null || g.entries.isEmpty)
+          _Card(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              child: Center(
+                child: Text(
+                  isToday
+                      ? 'No transactions recorded today.'
+                      : 'No transactions recorded on this day.',
+                  style: const TextStyle(color: MonthlyCashFlowPage._grey),
+                ),
+              ),
+            ),
+          )
+        else
+          _DayCard(
+            title: DateFormat('EEE, d MMM').format(date),
+            net: g.net,
+            lines: [
+              for (final e in g.entries)
+                _Line(
+                  label: e.label,
+                  sub: e.sub,
+                  amount: e.amount,
+                  isIncome: e.isIncome,
+                ),
+            ],
+          ),
+      ],
+    );
+  }
+}
+
+class _Line {
+  const _Line({
+    required this.label,
+    required this.amount,
+    required this.isIncome,
+    this.sub,
+  });
+  final String label;
+  final String? sub;
+  final double amount;
+  final bool isIncome;
+}
+
+class _DayCard extends StatelessWidget {
+  const _DayCard({required this.title, required this.net, required this.lines});
+
+  final String title;
+  final double net;
+  final List<_Line> lines;
+
+  static final _money = NumberFormat('#,##0.00');
+
+  @override
+  Widget build(BuildContext context) {
+    final good = net >= 0;
+    return Card(
+      color: Colors.white,
+      elevation: 1,
+      margin: EdgeInsets.zero,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
+        child: Column(
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    title,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      color: Color(0xFF263238),
+                    ),
+                  ),
+                ),
+                Text(
+                  '${good ? '+' : '-'}RM ${_money.format(net.abs())}',
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 13,
+                    color: good
+                        ? MonthlyCashFlowPage._green
+                        : MonthlyCashFlowPage._red,
+                  ),
+                ),
+              ],
+            ),
+            const Divider(height: 16),
+            for (final l in lines)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 5),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 4,
+                      height: 34,
+                      decoration: BoxDecoration(
+                        color: l.isIncome
+                            ? MonthlyCashFlowPage._green
+                            : MonthlyCashFlowPage._red,
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            l.label,
+                            style: const TextStyle(fontWeight: FontWeight.w600),
+                          ),
+                          if (l.sub != null)
+                            Text(
+                              l.sub!,
+                              style: const TextStyle(
+                                fontSize: 11,
+                                color: MonthlyCashFlowPage._grey,
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                    Text(
+                      '${l.isIncome ? '+' : '-'}RM ${_money.format(l.amount)}',
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        color: l.isIncome
+                            ? MonthlyCashFlowPage._green
+                            : MonthlyCashFlowPage._red,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }
