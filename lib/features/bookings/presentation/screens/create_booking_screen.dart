@@ -293,7 +293,8 @@ class _CreateBookingScreenState extends ConsumerState<CreateBookingScreen> {
             ),
             items: [
               if (selectedSession != '08:00-12:00' &&
-                  selectedSession != '13:00-17:00')
+                  selectedSession != '13:00-17:00' &&
+                  selectedSession != '08:00-16:00')
                 DropdownMenuItem(
                   value: selectedSession,
                   child: Text('Current time ($selectedSession)'),
@@ -305,6 +306,10 @@ class _CreateBookingScreenState extends ConsumerState<CreateBookingScreen> {
               const DropdownMenuItem(
                 value: '13:00-17:00',
                 child: Text('Afternoon (1 PM – 5 PM)'),
+              ),
+              const DropdownMenuItem(
+                value: '08:00-16:00',
+                child: Text('Full Day (8 AM – 4 PM)'),
               ),
             ],
             onChanged: (value) {
@@ -332,11 +337,7 @@ class _CreateBookingScreenState extends ConsumerState<CreateBookingScreen> {
                 ),
 
             onChanged: (_) {
-              setState(() {
-                if (!canBookFullDay) {
-                  isFullDay = false;
-                }
-              });
+              setState(() {});
 
               loadAvailableWorkers();
             },
@@ -353,36 +354,6 @@ class _CreateBookingScreenState extends ConsumerState<CreateBookingScreen> {
               return null;
             },
           ),
-
-          const SizedBox(height: 10),
-
-          if (canBookFullDay) ...[
-            const SizedBox(height: 8),
-
-            CheckboxListTile(
-              contentPadding: EdgeInsets.zero,
-              activeColor: secondaryYellow,
-              title: const Text(
-                'Full Day Booking',
-                style: TextStyle(
-                  fontWeight: FontWeight.w600,
-                  color: primaryIndigo,
-                ),
-              ),
-              subtitle: Text(
-                'Also create a booking for the '
-                    '${otherSession == '13:00-17:00' ? 'afternoon' : 'morning'} session.',
-              ),
-              value: isFullDay,
-              onChanged: (value) {
-                setState(() {
-                  isFullDay = value ?? false;
-                });
-
-                loadAvailableWorkers();
-              },
-            ),
-          ],
 
           const SizedBox(height: 16),
 
@@ -751,17 +722,6 @@ class _CreateBookingScreenState extends ConsumerState<CreateBookingScreen> {
 
         if (!firstSessionAvailable) continue;
 
-        // If Full Day is selected, also check the other session
-        if (isFullDay) {
-          final secondSessionAvailable = await repository.isWorkerAvailable(
-            workerId: workerId,
-            serviceDate: selectedDate,
-            serviceTime: otherSession,
-          );
-
-          if (!secondSessionAvailable) continue;
-        }
-
         filteredWorkers.add(worker);
       }
 
@@ -831,26 +791,6 @@ class _CreateBookingScreenState extends ConsumerState<CreateBookingScreen> {
     }
   }
 
-  bool get canBookFullDay {
-    final time = _serviceTimeController.text.trim();
-
-    return time == '08:00-12:00' || time == '13:00-17:00';
-  }
-
-  String get otherSession {
-    final time = _serviceTimeController.text.trim();
-
-    if (time == '08:00-12:00') {
-      return '13:00-17:00';
-    }
-
-    if (time == '13:00-17:00') {
-      return '08:00-12:00';
-    }
-
-    return '';
-  }
-
   Future<void> _saveBooking() async {
     // Prevent this method from running more than once
     if (isSaving) return;
@@ -909,7 +849,7 @@ class _CreateBookingScreenState extends ConsumerState<CreateBookingScreen> {
         additionalNotes: finalNotes,
       );
 
-      // Step 3: Assign all selected workers.
+      // Assign all selected workers
       if (workerIds.isNotEmpty) {
         await repository.assignWorkers(
           bookingId: bookingId,
@@ -918,37 +858,6 @@ class _CreateBookingScreenState extends ConsumerState<CreateBookingScreen> {
           serviceTime: finalServiceTime,
           assignmentHours: assignmentHours,
         );
-      }
-
-      // Create the second booking if Full Day is selected
-      if (isFullDay) {
-        final secondBookingTime = otherSession;
-
-        // Calculate assignment hours for the second session
-        final secondAssignmentHours =
-        repository.calculateAssignmentHours(secondBookingTime);
-
-        // Create another booking with the same details
-        final secondBookingId = await repository.createBooking(
-          customerId: customerId,
-          paymentId: paymentId,
-          serviceDate: finalServiceDate,
-          serviceTime: secondBookingTime,
-          servicePrice: finalServicePrice,
-          serviceAddress: finalServiceAddress,
-          additionalNotes: finalNotes,
-        );
-
-        // Assign the same worker to the second booking
-        if (workerIds.isNotEmpty) {
-          await repository.assignWorkers(
-            bookingId: secondBookingId,
-            workerIds: workerIds,
-            serviceDate: finalServiceDate,
-            serviceTime: secondBookingTime,
-            assignmentHours: secondAssignmentHours,
-          );
-        }
       }
 
       ref.invalidate(bookingProvider);
@@ -1114,7 +1023,8 @@ class _EditBookingScreenState extends ConsumerState<EditBookingScreen> {
                 items: [
                   // Preserve existing custom time if it is not a standard session.
                   if (selectedSession != '08:00-12:00' &&
-                      selectedSession != '13:00-17:00')
+                      selectedSession != '13:00-17:00' &&
+                      selectedSession != '08:00-16:00')
                     DropdownMenuItem(
                       value: selectedSession,
                       child: Text('Current time ($selectedSession)'),
@@ -1127,6 +1037,11 @@ class _EditBookingScreenState extends ConsumerState<EditBookingScreen> {
                     value: '13:00-17:00',
                     child: Text('Afternoon (1 PM – 5 PM)'),
                   ),
+                  const DropdownMenuItem(
+                    value: '08:00-16:00',
+                    child: Text('Full Day (8 AM – 4 PM)'),
+                  ),
+
                 ],
                 onChanged: (value) {
                   if (value != null) {
