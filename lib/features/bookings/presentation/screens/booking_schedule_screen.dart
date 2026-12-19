@@ -13,7 +13,7 @@ import '../widgets/booking_card.dart';
 import 'booking_details_screen.dart';
 import '../../../customer/presentation/screens/customer_detail.dart';
 import 'create_booking_screen.dart';
-import '../../../../core/named_routes/app_routes.dart';
+
 
 class BookingTimetableScreen extends ConsumerStatefulWidget {
   // Determine the initial view (Daily or Weekly).
@@ -216,7 +216,7 @@ class _BookingTimetableScreenState
               selectedDriverId ??= int.tryParse(drivers.first['Worker_ID'].toString());
               return Column(children: [
                 DropdownButtonFormField<int>(
-                  value: selectedDriverId,
+                  initialValue: selectedDriverId,
                   decoration: const InputDecoration(labelText: 'Driver'),
                   items: drivers.map((driver) => DropdownMenuItem<int>(
                     value: (driver['Worker_ID'] as num).toInt(),
@@ -269,9 +269,12 @@ class _BookingTimetableScreenState
       });
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Driver assigned to $assigned booking(s).')));
     } catch (error) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Assignment stopped after $assigned booking(s): $error')),
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(
+            'Assignment stopped after $assigned booking(s): $error')),
       );
+    }
     } finally {
       if (mounted) setState(() => isAssigningDrivers = false);
     }
@@ -530,7 +533,7 @@ class _BookingTimetableScreenState
     final normalizedDate = DateTime(date.year, date.month, date.day);
 
     return Container(
-      width: exportMode ? 180 : 190,
+      width: exportMode ? 180 : 240,
       margin: EdgeInsets.only(right: exportMode ? 10 : 10, bottom: 12),
       decoration: BoxDecoration(
         color: Colors.white,
@@ -724,14 +727,24 @@ class _BookingTimetableScreenState
     bool exportMode = false,
   }) {
     final hasBooking = booking != null;
+    final repository = ref.read(bookingRepositoryProvider);
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
       child: Material(
-        color: hasBooking ? lightIndigo : const Color(0xFFFAFAFD),
-        borderRadius: BorderRadius.circular(8),
+        child: Material(
+
+          // Special colour for full day booking column
+          color: (hasBooking && repository.calculateAssignmentHours(
+                booking.serviceTime) >= 8)
+              ? Colors.cyan.withValues(alpha: 0.18)
+              : hasBooking
+              ? lightIndigo
+              : const Color(0xFFFAFAFD),
+          borderRadius: BorderRadius.circular(8),
         child: InkWell(
           borderRadius: BorderRadius.circular(8),
+
           onTap: () {
             if (booking != null) {
               // Existing booking: open booking details
@@ -741,13 +754,18 @@ class _BookingTimetableScreenState
               _openCreateBooking(date: date, session: session);
             }
           },
+
           child: Container(
-            height: 54,
-            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 5),
+            height: 65,
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(8),
               border: Border.all(
-                color: hasBooking
+
+                // Special colour for full day booking
+                color: (hasBooking && repository.calculateAssignmentHours(booking.serviceTime) >= 8 )
+                    ? Colors.cyan.shade900
+                    : hasBooking
                     ? primaryIndigo.withValues(alpha: 0.18)
                     : Colors.grey.shade300,
               ),
@@ -792,6 +810,16 @@ class _BookingTimetableScreenState
                                 fontSize: 9,
                               ),
                             ),
+                            const SizedBox(height: 3),
+                            Text(
+                              booking.serviceTime,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: Colors.grey.shade700,
+                                fontSize: 9,
+                              ),
+                            ),
                           ],
                         ),
                       ),
@@ -828,7 +856,7 @@ class _BookingTimetableScreenState
           ),
         ),
       ),
-    );
+    ), );
   }
 
   Widget _buildExportWeeklySchedule(List<Booking> bookings, DateTime start) {
